@@ -403,12 +403,24 @@
   line([3.7, DECK + 4.45, -0.85], [3.7, DECK + 4.45, 0.85], 2);
   line([3.7, DECK + 4.9, -0.5], [3.7, DECK + 4.9, 0.5], 2);
 
-  // Deck crane: pedestal, boom over the working deck, hoist line.
+  /* Navigation lights: masthead and stern. Kind 5 pulses in the shader, on the
+     one-second period a real all-round beacon flashes on. Two crossed stubs each,
+     because a single point would vanish at the far end of the descent. */
+  function beacon(p) {
+    line([p[0] - 0.13, p[1], p[2]], [p[0] + 0.13, p[1], p[2]], 5);
+    line([p[0], p[1] - 0.13, p[2]], [p[0], p[1] + 0.13, p[2]], 5);
+    line([p[0], p[1], p[2] - 0.13], [p[0], p[1], p[2] + 0.13], 5);
+  }
+
+  beacon([3.7, DECK + 5.32, 0]);
+  beacon([-6.9, DECK + 0.55, 0]);
+
+  // Deck crane: pedestal and boom over the working deck. The hoist hangs from
+  // BOOM and swings, so it is built per frame further down instead of here.
   var BOOM = [-3.6, DECK + 2.75, 0.5];
   line([1.5, DECK, 0.95], [1.5, DECK + 1.7, 0.95], 2);
   line([1.5, DECK + 1.7, 0.95], BOOM, 2);
   line([1.5, DECK + 1.15, 0.95], BOOM, 2);
-  line(BOOM, [-3.6, DECK + 0.2, 0.5], 2);
 
   // Stern A-frame, over the transom.
   var AFRAME = [-6.2, DECK + 2.45, 0];
@@ -441,7 +453,10 @@
     line([g, SEABED + 0.3, 0.35], [g, SEABED, 0.35], 3);
   }
 
-  // Umbilical from the A-frame down to the manifold, hanging in a catenary.
+  /* Umbilical from the A-frame down to the manifold, hanging in a catenary.
+     Kind 6, not 3: the shader lets it ride the vessel's heave at the top and
+     stay planted at the manifold, blending by its own height. Without that the
+     ship would lift away from a cable nailed to the deck. */
   var prev = [-6.2, DECK + 2.45, 0];
   for (i = 1; i <= 14; i++) {
     var u = i / 14;
@@ -450,7 +465,7 @@
       DECK + 2.45 + (MAN[1] - DECK - 2.45) * (u * u * 0.65 + u * 0.35),
       0
     ];
-    line(prev, next, 3);
+    line(prev, next, 6);
     prev = next;
   }
 
@@ -495,6 +510,73 @@
   rline([0, -0.1, 0], [0, -0.24, 0.06]); // gimbal
   var RVERTS = rp.length / 3;
 
+  /* The crane hoist, rebuilt every frame because it swings. Two lines and a
+     hook: six vertices is cheaper to re-upload than a matrix pass to rotate. */
+  var HOIST_LEN = 2.55;
+  var hoistPos = new Float32Array(6 * 3);
+  var hoistKind = new Float32Array(6);
+  for (i = 0; i < 6; i++) hoistKind[i] = 2;
+
+  function hoistAt(t) {
+    // A load on a wire is a pendulum: it swings, and the swing decays and comes
+    // back rather than running at one amplitude for ever.
+    var a = Math.sin(t * 0.9) * 0.13 * (0.55 + 0.45 * Math.sin(t * 0.21));
+    var hx = BOOM[0] + Math.sin(a) * HOIST_LEN;
+    var hy = BOOM[1] - Math.cos(a) * HOIST_LEN;
+    var hz = BOOM[2] + Math.sin(a * 0.6) * 0.35;
+
+    hoistPos[0] = BOOM[0]; hoistPos[1] = BOOM[1]; hoistPos[2] = BOOM[2];
+    hoistPos[3] = hx; hoistPos[4] = hy; hoistPos[5] = hz;
+    // The hook itself, a small cross so it reads at distance.
+    hoistPos[6] = hx - 0.16; hoistPos[7] = hy; hoistPos[8] = hz;
+    hoistPos[9] = hx + 0.16; hoistPos[10] = hy; hoistPos[11] = hz;
+    hoistPos[12] = hx; hoistPos[13] = hy - 0.18; hoistPos[14] = hz;
+    hoistPos[15] = hx; hoistPos[16] = hy + 0.05; hoistPos[17] = hz;
+  }
+
+  /* A school in the water column. Each fish is a body and a tail that beats,
+     which is what separates a fish from a floating dash. They keep to the
+     submerged zone, so they only become company once the descent is under way. */
+  var FISH = 26;
+  var fishPos = new Float32Array(FISH * 4 * 3); // 2 lines per fish
+  var fishKind = new Float32Array(FISH * 4);
+  for (i = 0; i < FISH * 4; i++) fishKind[i] = 7;
+
+  var fishSeed = [];
+  for (i = 0; i < FISH; i++) {
+    fishSeed.push({
+      r: 5.5 + Math.random() * 6.5, // radius of its lap around the manifold
+      y: SEABED + 0.9 + Math.random() * (WATER - SEABED - 2.4),
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.17 + Math.random() * 0.13,
+      size: 0.16 + Math.random() * 0.13
+    });
+  }
+
+  function fishAt(t) {
+    for (var n = 0; n < FISH; n++) {
+      var f = fishSeed[n];
+      var a = f.phase + t * f.speed;
+      var x = Math.cos(a) * f.r;
+      var z = Math.sin(a) * f.r;
+      var y = f.y + Math.sin(t * 0.6 + f.phase) * 0.28;
+
+      // Heading is the tangent of the lap, so the body always points the way
+      // it is going and the tail trails behind it.
+      var hx = -Math.sin(a);
+      var hz = Math.cos(a);
+      var beat = Math.sin(t * 7.0 + f.phase) * 0.55;
+
+      var o = n * 12;
+      fishPos[o] = x + hx * f.size; fishPos[o + 1] = y; fishPos[o + 2] = z + hz * f.size;
+      fishPos[o + 3] = x - hx * f.size; fishPos[o + 4] = y; fishPos[o + 5] = z - hz * f.size;
+      fishPos[o + 6] = x - hx * f.size; fishPos[o + 7] = y; fishPos[o + 8] = z - hz * f.size;
+      fishPos[o + 9] = x - hx * f.size * 1.9 - hz * f.size * beat;
+      fishPos[o + 10] = y;
+      fishPos[o + 11] = z - hz * f.size * 1.9 + hx * f.size * beat;
+    }
+  }
+
   /* Suspended sediment, drifting up through the water column. */
   var PARTICLES = 900;
   var pp = new Float32Array(PARTICLES * 3);
@@ -508,19 +590,56 @@
 
   /* --- programs ------------------------------------------------------ */
 
+  /* The swell is one function, sampled twice: once per sea vertex to raise the
+     surface, and once at the vessel's own position to give it heave and roll.
+     Doing it in the shader means the sea grid stays a static buffer — and it
+     means the ship rides the same wave the water is drawing, rather than
+     bobbing to its own private rhythm. */
+  var SWELL =
+    'float swell(vec2 p,float t){' +
+    'return sin(p.x*0.42+t*1.05)*0.62+sin(p.y*0.33-t*0.77)*0.38;' +
+    '}';
+
   var LINE_VS =
     'attribute vec3 aPos;attribute float aKind;' +
-    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;' +
+    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;uniform float uTime;' +
+    // Extra roll, on top of the swell, when the hull is struck.
+    'uniform float uKick;' +
     'uniform vec3 uPing;uniform float uPingR;uniform vec2 uPointer;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
-    'varying float vPing;varying float vNear;' +
+    'varying float vPing;varying float vNear;varying float vBeacon;' +
+    SWELL +
     'void main(){' +
-    'vec4 c=uMVP*vec4(aPos,1.0);gl_Position=c;' +
-    'vGlow=exp(-abs(aPos.y-uScan)*2.3);' +
+    'vec3 p=aPos;' +
+    // The sea itself.
+    'if(aKind>0.5&&aKind<1.5){p.y+=swell(p.xz,uTime)*0.34;}' +
+    // Hull, superstructure and beacons ride it: heave, then roll about the keel
+    // line, sampled at midships so bow and stern move together.
+    'float hv=swell(vec2(0.0,0.0),uTime)*0.13+uKick*0.55;' +
+    'float rl=swell(vec2(2.6,0.0),uTime+0.35)*0.028+uKick;' +
+    'if(aKind<0.5||(aKind>1.5&&aKind<2.5)||(aKind>4.5&&aKind<5.5)){' +
+    'p.y+=hv;' +
+    'float yy=p.y-uWater;float zz=p.z;' +
+    'p.y=uWater+yy*cos(rl)-zz*sin(rl);' +
+    'p.z=yy*sin(rl)+zz*cos(rl);' +
+    '}' +
+    // The umbilical is tied to the deck at one end and the mudline at the other,
+    // so it takes the heave in proportion to how high up it is. Bounded above,
+    // or kind 7 joins in and the school bobs in sympathy with a ship it is
+    // swimming well below.
+    'if(aKind>5.5&&aKind<6.5){p.y+=hv*clamp((p.y-(' +
+    SEABED.toFixed(3) +
+    '))/(' +
+    (DECK + 2.45 - SEABED).toFixed(3) +
+    '),0.0,1.0);}' +
+    'vec4 c=uMVP*vec4(p,1.0);gl_Position=c;' +
+    'vGlow=exp(-abs(p.y-uScan)*2.3);' +
     'vKind=aKind;' +
-    'vWet=clamp((uWater-aPos.y)*0.55,0.0,1.0);' +
+    // A real all-round beacon flashes rather than glows; 1.15s period, short on.
+    'vBeacon=pow(max(sin(uTime*5.46),0.0),9.0);' +
+    'vWet=clamp((uWater-p.y)*0.55,0.0,1.0);' +
     'vDepth=clamp((c.w-20.0)/34.0,0.0,1.0);' +
-    'vPing=uPingR<0.0?0.0:exp(-abs(distance(aPos,uPing)-uPingR)*1.7)*clamp(1.0-uPingR/17.0,0.0,1.0);' +
+    'vPing=uPingR<0.0?0.0:exp(-abs(distance(p,uPing)-uPingR)*1.7)*clamp(1.0-uPingR/17.0,0.0,1.0);' +
     'vec2 ndc=c.xy/max(c.w,0.001);' +
     'vNear=1.0-smoothstep(0.0,0.20,distance(ndc,uPointer));' +
     '}';
@@ -528,7 +647,7 @@
   var LINE_FS =
     'precision mediump float;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
-    'varying float vPing;varying float vNear;' +
+    'varying float vPing;varying float vNear;varying float vBeacon;' +
     'void main(){' +
     'vec3 steel=vec3(0.86,0.62,0.52);' +
     'vec3 wet=vec3(0.36,0.72,0.92);' +
@@ -539,12 +658,24 @@
     'if(vKind>0.5&&vKind<1.5)base=sea;' +
     'if(vKind>1.5&&vKind<2.5)base=top;' +
     'if(vKind>2.5&&vKind<3.5)base=bed;' +
-    'if(vKind>3.5)base=vec3(1.0,0.72,0.10);' +
+    // 4 is the RPAS, 5 the beacons, 6 the umbilical, 7 the fish. The old catch-all
+    // `>3.5` swallowed every one of them into the RPAS amber.
+    'if(vKind>3.5&&vKind<4.5)base=vec3(1.0,0.72,0.10);' +
+    'if(vKind>4.5&&vKind<5.5)base=vec3(1.0,0.86,0.55);' +
+    'if(vKind>5.5&&vKind<6.5)base=bed;' +
+    // Bounded even though 7 is the last kind today: an open upper end is what
+    // silently swallowed the beacons and the umbilical into the RPAS amber, and
+    // it would do it again to whatever gets added next.
+    'if(vKind>6.5&&vKind<7.5)base=vec3(0.62,0.86,0.98);' +
     'float hot=clamp(vGlow*0.92+vPing+vNear*0.55,0.0,1.0);' +
     'vec3 col=mix(base,vec3(1.0,0.75,0.08),hot);' +
     'float a=mix(1.0,0.34,vDepth)+vGlow*0.6+vPing*0.8+vNear*0.35;' +
     'if(vKind>0.5&&vKind<1.5)a*=0.55;' +
     'if(vKind>2.5&&vKind<3.5)a*=0.5;' +
+    'if(vKind>5.5&&vKind<6.5)a*=0.5;' +
+    'if(vKind>6.5&&vKind<7.5)a*=0.42;' +
+    // The beacon is the one thing here allowed to be brighter than its neighbours.
+    'if(vKind>4.5&&vKind<5.5){a=0.16+vBeacon*0.95;col=mix(base,vec3(1.0,1.0,0.92),vBeacon);}' +
     'gl_FragColor=vec4(col,clamp(a,0.0,1.0));' +
     '}';
 
@@ -604,12 +735,23 @@
     return b;
   }
 
+  function dynamicBuffer(data) {
+    var b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    return b;
+  }
+
   var rigPosBuf = buffer(pos);
   var rigKindBuf = buffer(kind);
   var rpasPosBuf = buffer(rp);
   var rpasKindBuf = buffer(rk);
   var dustPosBuf = buffer(pp);
   var dustSeedBuf = buffer(ps);
+  var hoistPosBuf = dynamicBuffer(hoistPos);
+  var hoistKindBuf = buffer(hoistKind);
+  var fishPosBuf = dynamicBuffer(fishPos);
+  var fishKindBuf = buffer(fishKind);
 
   var L = {
     aPos: gl.getAttribLocation(lineProg, 'aPos'),
@@ -617,6 +759,8 @@
     uMVP: gl.getUniformLocation(lineProg, 'uMVP'),
     uScan: gl.getUniformLocation(lineProg, 'uScan'),
     uWater: gl.getUniformLocation(lineProg, 'uWater'),
+    uTime: gl.getUniformLocation(lineProg, 'uTime'),
+    uKick: gl.getUniformLocation(lineProg, 'uKick'),
     uPing: gl.getUniformLocation(lineProg, 'uPing'),
     uPingR: gl.getUniformLocation(lineProg, 'uPingR'),
     uPointer: gl.getUniformLocation(lineProg, 'uPointer')
@@ -684,6 +828,15 @@
     return [c,0,-s,0, 0,1,0,0, s,0,c,0, tx,ty,tz,1];
   }
 
+  /* Roll about the model's own long axis, composed inside the placement so the
+     RPAS rolls around its heading rather than around the world. */
+  function rollZ(a) {
+    var c = Math.cos(a);
+    var s = Math.sin(a);
+    // prettier-ignore
+    return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1];
+  }
+
   /* --- callouts anchored to real points on the structure -------------- */
 
   /* Spread down the vessel — masthead, crane boom, hull at the waterline — so
@@ -712,6 +865,7 @@
   var W = 0;
   var H = 0;
   var pointer = [9, 9]; // off-screen until a real pointer shows up
+  var pointerPx = [-999, -999]; // the same thing in CSS pixels, for hit testing
   var narrow = window.matchMedia('(max-width: 860px)');
   var scrollTarget = 0;
   var scrollEased = 0;
@@ -751,9 +905,85 @@
       function (e) {
         if (e.pointerType === 'touch') return;
         pointer = [(e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2];
+        pointerPx = [e.clientX, e.clientY];
       },
       { passive: true }
     );
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The two things you can touch                                        */
+  /*                                                                     */
+  /* Click the RPAS and it rolls; click the hull and it takes a sea on   */
+  /* the beam. The canvas stays pointer-events: none and the hit test    */
+  /* runs off a window listener instead, so this can never swallow a     */
+  /* click meant for a link, a summary or a selection drag.              */
+  /* ------------------------------------------------------------------ */
+
+  /* A vessel is long, so one circle around midships either misses the bow or
+     swallows half the sky depending on the camera angle. These trace the hull
+     from transom to wheelhouse and each carries a modest radius; the union of
+     them is roughly the silhouette. */
+  var SHIP_POINTS = [
+    [-6.4, DECK + 0.4, 0],
+    [-3.4, DECK + 0.5, 0],
+    [-0.4, DECK + 0.5, 0],
+    [2.6, DECK + 1.4, 0],
+    [5.0, DECK + 2.2, 0],
+    [7.0, DECK + 0.8, 0]
+  ];
+
+  var HIT = { rpas: 46, ship: 74 }; // screen radius in CSS pixels
+  var rpasScreen = null;
+  var shipScreen = []; // one projected point per SHIP_POINTS entry
+  var rpasKickAt = -1;
+  var shipKickAt = -1;
+  var sceneHot = false;
+
+  function hitTest(x, y) {
+    // The RPAS is smaller and flies over the hull, so it gets first refusal.
+    if (rpasScreen && Math.hypot(x - rpasScreen[0], y - rpasScreen[1]) < HIT.rpas) return 'rpas';
+    for (var n = 0; n < shipScreen.length; n++) {
+      var p = shipScreen[n];
+      if (p && Math.hypot(x - p[0], y - p[1]) < HIT.ship) return 'ship';
+    }
+    return null;
+  }
+
+  /* Only offer the pointer cursor over empty layout space. Over a paragraph the
+     text cursor is the honest one, and stealing it to advertise an easter egg
+     would cost more than the egg is worth.
+
+     elementFromPoint forces a layout flush, and this is reached from the frame
+     loop whenever the cursor rests on a target — which is exactly when the
+     scene should feel smoothest. The answer only changes when the pointer or
+     the scroll does, so it is cached against both. */
+  var spaceCache = { x: NaN, y: NaN, scroll: NaN, value: false };
+
+  function overOwnSpace(x, y) {
+    var scroll = window.scrollY;
+    if (x === spaceCache.x && y === spaceCache.y && scroll === spaceCache.scroll) {
+      return spaceCache.value;
+    }
+    var el = document.elementFromPoint(x, y);
+    spaceCache.x = x;
+    spaceCache.y = y;
+    spaceCache.scroll = scroll;
+    spaceCache.value =
+      !!el && !el.closest('a, button, summary, input, p, h1, h2, h3, dd, dt, li, blockquote, time');
+    return spaceCache.value;
+  }
+
+  if (!reduced) {
+    window.addEventListener('click', function (e) {
+      // The same test that decides whether to show the pointer cursor decides
+      // whether the click counts, or the page would promise one thing on hover
+      // and do another on click.
+      if (!overOwnSpace(e.clientX, e.clientY)) return;
+      var hit = hitTest(e.clientX, e.clientY);
+      if (hit === 'rpas') rpasKickAt = performance.now();
+      else if (hit === 'ship') shipKickAt = performance.now();
+    });
   }
 
   /* Crossing into a new station fires a fresh sonar ping from the hull axis.
@@ -777,6 +1007,8 @@
   }
 
   var camY = 12;
+  var rpasLead = [0, 0]; // eased pointer influence on the RPAS
+  var rpasWorld = [0, 0, 0]; // where it actually is this frame, for the hit test
 
   /* --- frame --------------------------------------------------------- */
 
@@ -808,6 +1040,35 @@
     var pingR = pingAt < 0 || reduced ? -1 : (t - pingAt) / 1000 * 7.5;
     if (pingR > 17) pingR = -1;
 
+    // Under prefers-reduced-motion the sea, the swing and the beat all hold at
+    // one pose. Everything still draws — it simply stops moving.
+    var live = reduced ? 6.2 : time;
+
+    /* Struck on the beam: one hard roll that rings down over three seconds
+       rather than stopping dead. The hoist and the beacons are carried along by
+       the same shader term, so the crane swings and the mast light sweeps
+       without either of them knowing a click happened. */
+    var kick = 0;
+    if (shipKickAt >= 0) {
+      var ku = (t - shipKickAt) / 3200;
+      if (ku >= 1) shipKickAt = -1;
+      else kick = Math.sin(ku * 15.5) * 0.2 * Math.exp(-ku * 3.1);
+    }
+
+    /* The RPAS answers with a roll, and loses a little height through it the
+       way an airframe does when lift stops pointing up. */
+    var rpasRoll = 0;
+    var rpasDip = 0;
+    if (rpasKickAt >= 0) {
+      var ru = (t - rpasKickAt) / 1500;
+      if (ru >= 1) rpasKickAt = -1;
+      else {
+        var e = ru < 0.5 ? 2 * ru * ru : 1 - Math.pow(-2 * ru + 2, 2) / 2;
+        rpasRoll = e * Math.PI * 2;
+        rpasDip = -Math.sin(ru * Math.PI) * 0.55;
+      }
+    }
+
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     // structure, sea, seabed
@@ -815,19 +1076,44 @@
     gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mvp));
     gl.uniform1f(L.uScan, scanY);
     gl.uniform1f(L.uWater, WATER);
+    gl.uniform1f(L.uTime, live);
+    gl.uniform1f(L.uKick, kick);
     gl.uniform3fv(L.uPing, new Float32Array(pingOrigin));
     gl.uniform1f(L.uPingR, pingR);
     gl.uniform2fv(L.uPointer, new Float32Array(pointer));
     bindLines(rigPosBuf, rigKindBuf);
     gl.drawArrays(gl.LINES, 0, VERTS);
 
-    // the RPAS, flying its inspection orbit over the working deck
-    var orbit = time * 0.32;
-    var rpasModel = placement(
-      -2.4 + Math.cos(orbit) * 3.3,
-      DECK + 3.3 + Math.sin(time * 0.7) * 0.22,
-      Math.sin(orbit) * 3.3,
-      -orbit
+    // the crane hoist, swinging on its wire
+    hoistAt(live);
+    gl.bindBuffer(gl.ARRAY_BUFFER, hoistPosBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, hoistPos);
+    bindLines(hoistPosBuf, hoistKindBuf);
+    gl.drawArrays(gl.LINES, 0, 6);
+
+    // the school, only worth drawing once there is water above the camera
+    if (camY < WATER + 6) {
+      fishAt(live);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fishPosBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, fishPos);
+      bindLines(fishPosBuf, fishKindBuf);
+      gl.drawArrays(gl.LINES, 0, FISH * 4);
+    }
+
+    /* The RPAS flies its own orbit over the working deck, and gives way to the
+       cursor — it is being flown by someone who can see where you are looking.
+       The lead is eased so it drifts rather than snapping. */
+    rpasLead[0] += (pointer[0] * 1.5 - rpasLead[0]) * (reduced ? 1 : 0.035);
+    rpasLead[1] += (pointer[1] * 1.0 - rpasLead[1]) * (reduced ? 1 : 0.035);
+
+    var orbit = live * 0.32;
+    rpasWorld[0] = -2.4 + Math.cos(orbit) * 3.3 + rpasLead[0];
+    rpasWorld[1] = DECK + 3.3 + Math.sin(live * 0.7) * 0.22 + rpasLead[1] + rpasDip;
+    rpasWorld[2] = Math.sin(orbit) * 3.3;
+
+    var rpasModel = mul(
+      placement(rpasWorld[0], rpasWorld[1], rpasWorld[2], -orbit),
+      rollZ(rpasRoll)
     );
     gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, rpasModel)));
     bindLines(rpasPosBuf, rpasKindBuf);
@@ -846,6 +1132,7 @@
     gl.vertexAttribPointer(D.aSeed, 1, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.POINTS, 0, PARTICLES);
 
+    updateTargets(mvp);
     updateInstruments(t, dive, mvp);
 
     if (!reduced) requestAnimationFrame(draw);
@@ -858,6 +1145,26 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, kindBuf);
     gl.enableVertexAttribArray(L.aKind);
     gl.vertexAttribPointer(L.aKind, 1, gl.FLOAT, false, 0, 0);
+  }
+
+  /* Where the two touchable things landed on screen this frame, and whether the
+     cursor is over one of them. Both come from the same projection the callouts
+     use, so a target can never be somewhere the eye does not see it. */
+  function updateTargets(mvp) {
+    rpasScreen = project(rpasWorld, mvp, W, H);
+    for (var n = 0; n < SHIP_POINTS.length; n++) {
+      shipScreen[n] = project(SHIP_POINTS[n], mvp, W, H);
+    }
+
+    var over =
+      !narrow.matches &&
+      !!hitTest(pointerPx[0], pointerPx[1]) &&
+      overOwnSpace(pointerPx[0], pointerPx[1]);
+
+    if (over !== sceneHot) {
+      sceneHot = over;
+      document.documentElement.toggleAttribute('data-scene-hot', over);
+    }
   }
 
   function updateInstruments(t, dive, mvp) {
