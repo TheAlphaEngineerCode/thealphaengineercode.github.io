@@ -429,14 +429,14 @@
   line([-6.2, DECK + 2.45, 1.0], [-6.2, DECK + 2.45, -1.0], 2);
 
   // Sea surface.
-  var EXT = 13;
+  var EXT = 22;
   for (g = -EXT; g <= EXT + 0.01; g += 2.6) {
     line([g, WATER, -EXT], [g, WATER, EXT], 1);
     line([-EXT, WATER, g], [EXT, WATER, g], 1);
   }
 
   // Seabed, denser than the surface so the bottom of the descent has a floor.
-  var BED = 17;
+  var BED = 26;
   for (g = -BED; g <= BED + 0.01; g += 2.2) {
     line([g, SEABED, -BED], [g, SEABED, BED], 3);
     line([-BED, SEABED, g], [BED, SEABED, g], 3);
@@ -488,9 +488,8 @@
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   }
 
-  function tri(a, b, c, k, flip) {
+  function tri(a, b, c, k) {
     var n = norm(cross(sub3(b, a), sub3(c, a)));
-    if (flip) n = [-n[0], -n[1], -n[2]];
     var v = [a, b, c];
     for (var i2 = 0; i2 < 3; i2++) {
       sPos.push(v[i2][0], v[i2][1], v[i2][2]);
@@ -499,9 +498,9 @@
     }
   }
 
-  function quad(a, b, c, d, k, flip) {
-    tri(a, b, c, k, flip);
-    tri(a, c, d, k, flip);
+  function quad(a, b, c, d, k) {
+    tri(a, b, c, k);
+    tri(a, c, d, k);
   }
 
   /* A box with its faces facing outward, used for the accommodation block,
@@ -568,8 +567,9 @@
     var ba = (j / 4) * Math.PI * 2;
     var b1 = [SCREW[0], SCREW[1] + Math.cos(ba) * 0.44, SCREW[2] + Math.sin(ba) * 0.44];
     var b2 = [SCREW[0] - 0.11, SCREW[1] + Math.cos(ba + 0.5) * 0.30, SCREW[2] + Math.sin(ba + 0.5) * 0.30];
+    // One face per blade: the lighting is two-sided, so a back face would be
+    // the same triangle with the same shading, drawn twice.
     tri(SCREW, b1, b2, 0);
-    tri(SCREW, b2, b1, 0, true);
   }
 
   var SOLID_VERTS = sPos.length / 3;
@@ -1336,8 +1336,16 @@
     camY = WATER + 9.5 - dive * 16;
     var lookY = WATER + 1.6 - dive * 7.6;
     var aspect = W / Math.max(H, 1);
-    var radius = (aspect < 1 ? 34 : 27) - dive * 9;
-    var spin = 0.85 + (reduced ? 0 : time * 0.055) + dive * 1.1;
+    /* Closer than it used to be. At 27 the vessel filled under half the frame
+       and the rest was empty ground; this brings it in until the hull spans the
+       space left of the callouts. The portrait figure stays looser because a
+       phone has no width to give away. */
+    var radius = (aspect < 1 ? 28 : 17) - dive * 6;
+    /* A sway, not a full orbit. Turning all the way round meant the vessel spent
+       a good part of every cycle bow-on, where a 15-unit hull reads as a sliver
+       and the frame empties out. Swaying ±24° about three-quarters keeps it
+       broad to the camera at every moment; the descent still adds its own turn. */
+    var spin = 0.38 + (reduced ? 0 : Math.sin(time * 0.06) * 0.30) + dive * 1.1;
     var offsetX = narrow.matches ? 0 : -4.2 + dive * 4.2;
 
     var eye = [
@@ -1382,6 +1390,12 @@
       }
     }
 
+    /* depthMask gates the depth clear as well as depth writes, and the frame
+       ends with it off for the wireframe passes. Without putting it back first,
+       DEPTH_BUFFER_BIT is quietly ignored from the second frame on and the
+       buffer accumulates the nearest depth ever seen at each pixel — which
+       looks correct on load and rots the longer the page stays open. */
+    gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     /* Plating first, so the wireframe and everything in the water can be tested
