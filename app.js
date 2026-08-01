@@ -25,7 +25,7 @@
       'Animated illustration of an offshore support vessel seen in perspective, with an RPAS flying over the working deck. Scrolling the page flies an inspection descent, from the overflight down to the seabed.',
     'hero.thesis':
       'Before I wrote systems for offshore operations, I worked in them. That is why my systems expose the evidence behind every decision, declare their own limits, and leave the final word with the person who signs the report.',
-    'hero.role': 'Software &amp; AI',
+    'hero.role': 'Software &amp; AI | Offshore Systems',
     'hero.ctaPrimary': 'See the six systems',
     'hero.ctaSecondary': 'Get in touch',
 

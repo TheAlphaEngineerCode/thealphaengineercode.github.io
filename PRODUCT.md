@@ -64,8 +64,11 @@ telemetry for offshore — and a unified LinkedIn cover already merges them.
 
 ## Brand Commitments
 
-- Name: William Oliveira. The line under the name on this site is `SOFTWARE & IA`
-  (`SOFTWARE & AI` in English), set by the user on 01/08/2026. It deliberately no
+- Name: William Oliveira. The line under the name on this site is
+  `SOFTWARE & IA | SISTEMAS OFFSHORE` (`SOFTWARE & AI | OFFSHORE SYSTEMS` in
+  English), set by the user on 01/08/2026. Offshore is deliberately back on the
+  first screen: it is the half of the positioning no neighbouring portfolio can
+  copy, and dropping it cost more than the shorter line was worth. It deliberately no
   longer matches the LinkedIn cover, which still reads
   `SOFTWARE ENGINEER · OFFSHORE SYSTEMS` — if the cover is ever redone, that is the
   line to reconcile. The page `<title>` still carries the older wording, which is a
