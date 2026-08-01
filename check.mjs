@@ -221,10 +221,18 @@ for (const vp of VIEWPORTS) {
       var opened = details.filter(function (d) { return d.querySelector('p').offsetHeight > 0; }).length;
       details.forEach(function (d) { d.open = false; });
 
+      // The nav used to be a scrolling strip, which left the last link outside
+      // the clip at rest — focus does not scroll it back in, so tabbing to it
+      // put the focus ring off-screen. It has to fit, not scroll.
+      var nav = document.querySelector('.topbar__nav');
+
       return {
         lang: document.documentElement.lang,
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
+        navOverflow: nav.scrollWidth - nav.clientWidth,
+        lastNavLinkInside:
+          nav.lastElementChild.getBoundingClientRect().right <= nav.getBoundingClientRect().right + 1,
         lawItems: law.length,
         lawLabelled: !!document.querySelector('.law').getAttribute('aria-label'),
         lawEmpty: Array.prototype.filter.call(law, function (li) {
@@ -241,6 +249,8 @@ for (const vp of VIEWPORTS) {
     console.log(`\n${vp.label} px · ${lang}`);
     note(r.lang === (lang === 'en' ? 'en' : 'pt-BR'), `document language: ${r.lang}`);
     note(r.scrollWidth <= r.clientWidth, `no horizontal scroll (${r.scrollWidth} ≤ ${r.clientWidth})`);
+    note(r.navOverflow <= 0, `nav fits without scrolling (overflows by ${r.navOverflow}px)`);
+    note(r.lastNavLinkInside, 'the last nav link sits inside the bar, so focus cannot strand it');
     note(r.lawItems === 5, `colour key has five entries (${r.lawItems})`);
     note(r.lawLabelled, 'colour key carries an accessible name');
     note(r.lawEmpty === 0, `colour key rendered (${r.lawEmpty} empty entries)`);
