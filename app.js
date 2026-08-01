@@ -175,7 +175,13 @@
 
   /* The tab follows the switch, same as the description. The og: tags cannot —
      a crawler reads the markup once and never clicks anything — so those stay
-     in Portuguese, which is the language this page is authored in. */
+     in Portuguese, which is the language this page is authored in.
+
+     The ampersand is bare here and written `&amp;` in the EN dictionary above.
+     That is not an inconsistency to tidy up: these strings are assigned to
+     document.title and to an attribute, which take text, while the dictionary
+     entries go through innerHTML, which takes markup. Swap either and the page
+     shows the wrong thing. */
   var TITLE = {
     pt: 'William Oliveira — Software & IA | Sistemas Offshore',
     en: 'William Oliveira — Software & AI | Offshore Systems'

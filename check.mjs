@@ -281,8 +281,11 @@ for (const vp of VIEWPORTS) {
       return {
         lang: document.documentElement.lang,
         title: document.title,
-        description: (document.querySelector('meta[name="description"]') || {}).content,
-        ogTitle: document.querySelector('meta[property="og:title"]').content,
+        // Defaults rather than a throw: a missing tag has to come back as a
+        // failed assertion naming it, not as a stack trace that kills the run
+        // and takes every other result with it.
+        description: (document.querySelector('meta[name="description"]') || {}).content || '',
+        ogTitle: (document.querySelector('meta[property="og:title"]') || {}).content || '',
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
         navOverflow: nav.scrollWidth - nav.clientWidth,
