@@ -403,12 +403,24 @@
   line([3.7, DECK + 4.45, -0.85], [3.7, DECK + 4.45, 0.85], 2);
   line([3.7, DECK + 4.9, -0.5], [3.7, DECK + 4.9, 0.5], 2);
 
-  // Deck crane: pedestal, boom over the working deck, hoist line.
+  /* Navigation lights: masthead and stern. Kind 5 pulses in the shader, on the
+     one-second period a real all-round beacon flashes on. Two crossed stubs each,
+     because a single point would vanish at the far end of the descent. */
+  function beacon(p) {
+    line([p[0] - 0.13, p[1], p[2]], [p[0] + 0.13, p[1], p[2]], 5);
+    line([p[0], p[1] - 0.13, p[2]], [p[0], p[1] + 0.13, p[2]], 5);
+    line([p[0], p[1], p[2] - 0.13], [p[0], p[1], p[2] + 0.13], 5);
+  }
+
+  beacon([3.7, DECK + 5.32, 0]);
+  beacon([-6.9, DECK + 0.55, 0]);
+
+  // Deck crane: pedestal and boom over the working deck. The hoist hangs from
+  // BOOM and swings, so it is built per frame further down instead of here.
   var BOOM = [-3.6, DECK + 2.75, 0.5];
   line([1.5, DECK, 0.95], [1.5, DECK + 1.7, 0.95], 2);
   line([1.5, DECK + 1.7, 0.95], BOOM, 2);
   line([1.5, DECK + 1.15, 0.95], BOOM, 2);
-  line(BOOM, [-3.6, DECK + 0.2, 0.5], 2);
 
   // Stern A-frame, over the transom.
   var AFRAME = [-6.2, DECK + 2.45, 0];
@@ -441,7 +453,10 @@
     line([g, SEABED + 0.3, 0.35], [g, SEABED, 0.35], 3);
   }
 
-  // Umbilical from the A-frame down to the manifold, hanging in a catenary.
+  /* Umbilical from the A-frame down to the manifold, hanging in a catenary.
+     Kind 6, not 3: the shader lets it ride the vessel's heave at the top and
+     stay planted at the manifold, blending by its own height. Without that the
+     ship would lift away from a cable nailed to the deck. */
   var prev = [-6.2, DECK + 2.45, 0];
   for (i = 1; i <= 14; i++) {
     var u = i / 14;
@@ -450,7 +465,7 @@
       DECK + 2.45 + (MAN[1] - DECK - 2.45) * (u * u * 0.65 + u * 0.35),
       0
     ];
-    line(prev, next, 3);
+    line(prev, next, 6);
     prev = next;
   }
 
@@ -495,6 +510,73 @@
   rline([0, -0.1, 0], [0, -0.24, 0.06]); // gimbal
   var RVERTS = rp.length / 3;
 
+  /* The crane hoist, rebuilt every frame because it swings. Two lines and a
+     hook: six vertices is cheaper to re-upload than a matrix pass to rotate. */
+  var HOIST_LEN = 2.55;
+  var hoistPos = new Float32Array(6 * 3);
+  var hoistKind = new Float32Array(6);
+  for (i = 0; i < 6; i++) hoistKind[i] = 2;
+
+  function hoistAt(t) {
+    // A load on a wire is a pendulum: it swings, and the swing decays and comes
+    // back rather than running at one amplitude for ever.
+    var a = Math.sin(t * 0.9) * 0.13 * (0.55 + 0.45 * Math.sin(t * 0.21));
+    var hx = BOOM[0] + Math.sin(a) * HOIST_LEN;
+    var hy = BOOM[1] - Math.cos(a) * HOIST_LEN;
+    var hz = BOOM[2] + Math.sin(a * 0.6) * 0.35;
+
+    hoistPos[0] = BOOM[0]; hoistPos[1] = BOOM[1]; hoistPos[2] = BOOM[2];
+    hoistPos[3] = hx; hoistPos[4] = hy; hoistPos[5] = hz;
+    // The hook itself, a small cross so it reads at distance.
+    hoistPos[6] = hx - 0.16; hoistPos[7] = hy; hoistPos[8] = hz;
+    hoistPos[9] = hx + 0.16; hoistPos[10] = hy; hoistPos[11] = hz;
+    hoistPos[12] = hx; hoistPos[13] = hy - 0.18; hoistPos[14] = hz;
+    hoistPos[15] = hx; hoistPos[16] = hy + 0.05; hoistPos[17] = hz;
+  }
+
+  /* A school in the water column. Each fish is a body and a tail that beats,
+     which is what separates a fish from a floating dash. They keep to the
+     submerged zone, so they only become company once the descent is under way. */
+  var FISH = 26;
+  var fishPos = new Float32Array(FISH * 4 * 3); // 2 lines per fish
+  var fishKind = new Float32Array(FISH * 4);
+  for (i = 0; i < FISH * 4; i++) fishKind[i] = 7;
+
+  var fishSeed = [];
+  for (i = 0; i < FISH; i++) {
+    fishSeed.push({
+      r: 5.5 + Math.random() * 6.5, // radius of its lap around the manifold
+      y: SEABED + 0.9 + Math.random() * (WATER - SEABED - 2.4),
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.17 + Math.random() * 0.13,
+      size: 0.16 + Math.random() * 0.13
+    });
+  }
+
+  function fishAt(t) {
+    for (var n = 0; n < FISH; n++) {
+      var f = fishSeed[n];
+      var a = f.phase + t * f.speed;
+      var x = Math.cos(a) * f.r;
+      var z = Math.sin(a) * f.r;
+      var y = f.y + Math.sin(t * 0.6 + f.phase) * 0.28;
+
+      // Heading is the tangent of the lap, so the body always points the way
+      // it is going and the tail trails behind it.
+      var hx = -Math.sin(a);
+      var hz = Math.cos(a);
+      var beat = Math.sin(t * 7.0 + f.phase) * 0.55;
+
+      var o = n * 12;
+      fishPos[o] = x + hx * f.size; fishPos[o + 1] = y; fishPos[o + 2] = z + hz * f.size;
+      fishPos[o + 3] = x - hx * f.size; fishPos[o + 4] = y; fishPos[o + 5] = z - hz * f.size;
+      fishPos[o + 6] = x - hx * f.size; fishPos[o + 7] = y; fishPos[o + 8] = z - hz * f.size;
+      fishPos[o + 9] = x - hx * f.size * 1.9 - hz * f.size * beat;
+      fishPos[o + 10] = y;
+      fishPos[o + 11] = z - hz * f.size * 1.9 + hx * f.size * beat;
+    }
+  }
+
   /* Suspended sediment, drifting up through the water column. */
   var PARTICLES = 900;
   var pp = new Float32Array(PARTICLES * 3);
@@ -508,19 +590,52 @@
 
   /* --- programs ------------------------------------------------------ */
 
+  /* The swell is one function, sampled twice: once per sea vertex to raise the
+     surface, and once at the vessel's own position to give it heave and roll.
+     Doing it in the shader means the sea grid stays a static buffer — and it
+     means the ship rides the same wave the water is drawing, rather than
+     bobbing to its own private rhythm. */
+  var SWELL =
+    'float swell(vec2 p,float t){' +
+    'return sin(p.x*0.42+t*1.05)*0.62+sin(p.y*0.33-t*0.77)*0.38;' +
+    '}';
+
   var LINE_VS =
     'attribute vec3 aPos;attribute float aKind;' +
-    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;' +
+    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;uniform float uTime;' +
     'uniform vec3 uPing;uniform float uPingR;uniform vec2 uPointer;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
-    'varying float vPing;varying float vNear;' +
+    'varying float vPing;varying float vNear;varying float vBeacon;' +
+    SWELL +
     'void main(){' +
-    'vec4 c=uMVP*vec4(aPos,1.0);gl_Position=c;' +
-    'vGlow=exp(-abs(aPos.y-uScan)*2.3);' +
+    'vec3 p=aPos;' +
+    // The sea itself.
+    'if(aKind>0.5&&aKind<1.5){p.y+=swell(p.xz,uTime)*0.34;}' +
+    // Hull, superstructure and beacons ride it: heave, then roll about the keel
+    // line, sampled at midships so bow and stern move together.
+    'float hv=swell(vec2(0.0,0.0),uTime)*0.13;' +
+    'float rl=swell(vec2(2.6,0.0),uTime+0.35)*0.028;' +
+    'if(aKind<0.5||(aKind>1.5&&aKind<2.5)||(aKind>4.5&&aKind<5.5)){' +
+    'p.y+=hv;' +
+    'float yy=p.y-uWater;float zz=p.z;' +
+    'p.y=uWater+yy*cos(rl)-zz*sin(rl);' +
+    'p.z=yy*sin(rl)+zz*cos(rl);' +
+    '}' +
+    // The umbilical is tied to the deck at one end and the mudline at the other,
+    // so it takes the heave in proportion to how high up it is.
+    'if(aKind>5.5){p.y+=hv*clamp((p.y-(' +
+    SEABED.toFixed(3) +
+    '))/(' +
+    (DECK + 2.45 - SEABED).toFixed(3) +
+    '),0.0,1.0);}' +
+    'vec4 c=uMVP*vec4(p,1.0);gl_Position=c;' +
+    'vGlow=exp(-abs(p.y-uScan)*2.3);' +
     'vKind=aKind;' +
-    'vWet=clamp((uWater-aPos.y)*0.55,0.0,1.0);' +
+    // A real all-round beacon flashes rather than glows; 1.15s period, short on.
+    'vBeacon=pow(max(sin(uTime*5.46),0.0),9.0);' +
+    'vWet=clamp((uWater-p.y)*0.55,0.0,1.0);' +
     'vDepth=clamp((c.w-20.0)/34.0,0.0,1.0);' +
-    'vPing=uPingR<0.0?0.0:exp(-abs(distance(aPos,uPing)-uPingR)*1.7)*clamp(1.0-uPingR/17.0,0.0,1.0);' +
+    'vPing=uPingR<0.0?0.0:exp(-abs(distance(p,uPing)-uPingR)*1.7)*clamp(1.0-uPingR/17.0,0.0,1.0);' +
     'vec2 ndc=c.xy/max(c.w,0.001);' +
     'vNear=1.0-smoothstep(0.0,0.20,distance(ndc,uPointer));' +
     '}';
@@ -528,7 +643,7 @@
   var LINE_FS =
     'precision mediump float;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
-    'varying float vPing;varying float vNear;' +
+    'varying float vPing;varying float vNear;varying float vBeacon;' +
     'void main(){' +
     'vec3 steel=vec3(0.86,0.62,0.52);' +
     'vec3 wet=vec3(0.36,0.72,0.92);' +
@@ -539,12 +654,21 @@
     'if(vKind>0.5&&vKind<1.5)base=sea;' +
     'if(vKind>1.5&&vKind<2.5)base=top;' +
     'if(vKind>2.5&&vKind<3.5)base=bed;' +
-    'if(vKind>3.5)base=vec3(1.0,0.72,0.10);' +
+    // 4 is the RPAS, 5 the beacons, 6 the umbilical, 7 the fish. The old catch-all
+    // `>3.5` swallowed every one of them into the RPAS amber.
+    'if(vKind>3.5&&vKind<4.5)base=vec3(1.0,0.72,0.10);' +
+    'if(vKind>4.5&&vKind<5.5)base=vec3(1.0,0.86,0.55);' +
+    'if(vKind>5.5&&vKind<6.5)base=bed;' +
+    'if(vKind>6.5)base=vec3(0.62,0.86,0.98);' +
     'float hot=clamp(vGlow*0.92+vPing+vNear*0.55,0.0,1.0);' +
     'vec3 col=mix(base,vec3(1.0,0.75,0.08),hot);' +
     'float a=mix(1.0,0.34,vDepth)+vGlow*0.6+vPing*0.8+vNear*0.35;' +
     'if(vKind>0.5&&vKind<1.5)a*=0.55;' +
     'if(vKind>2.5&&vKind<3.5)a*=0.5;' +
+    'if(vKind>5.5&&vKind<6.5)a*=0.5;' +
+    'if(vKind>6.5)a*=0.42;' +
+    // The beacon is the one thing here allowed to be brighter than its neighbours.
+    'if(vKind>4.5&&vKind<5.5){a=0.16+vBeacon*0.95;col=mix(base,vec3(1.0,1.0,0.92),vBeacon);}' +
     'gl_FragColor=vec4(col,clamp(a,0.0,1.0));' +
     '}';
 
@@ -604,12 +728,23 @@
     return b;
   }
 
+  function dynamicBuffer(data) {
+    var b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    return b;
+  }
+
   var rigPosBuf = buffer(pos);
   var rigKindBuf = buffer(kind);
   var rpasPosBuf = buffer(rp);
   var rpasKindBuf = buffer(rk);
   var dustPosBuf = buffer(pp);
   var dustSeedBuf = buffer(ps);
+  var hoistPosBuf = dynamicBuffer(hoistPos);
+  var hoistKindBuf = buffer(hoistKind);
+  var fishPosBuf = dynamicBuffer(fishPos);
+  var fishKindBuf = buffer(fishKind);
 
   var L = {
     aPos: gl.getAttribLocation(lineProg, 'aPos'),
@@ -617,6 +752,7 @@
     uMVP: gl.getUniformLocation(lineProg, 'uMVP'),
     uScan: gl.getUniformLocation(lineProg, 'uScan'),
     uWater: gl.getUniformLocation(lineProg, 'uWater'),
+    uTime: gl.getUniformLocation(lineProg, 'uTime'),
     uPing: gl.getUniformLocation(lineProg, 'uPing'),
     uPingR: gl.getUniformLocation(lineProg, 'uPingR'),
     uPointer: gl.getUniformLocation(lineProg, 'uPointer')
@@ -777,6 +913,7 @@
   }
 
   var camY = 12;
+  var rpasLead = [0, 0]; // eased pointer influence on the RPAS
 
   /* --- frame --------------------------------------------------------- */
 
@@ -808,6 +945,10 @@
     var pingR = pingAt < 0 || reduced ? -1 : (t - pingAt) / 1000 * 7.5;
     if (pingR > 17) pingR = -1;
 
+    // Under prefers-reduced-motion the sea, the swing and the beat all hold at
+    // one pose. Everything still draws — it simply stops moving.
+    var live = reduced ? 6.2 : time;
+
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     // structure, sea, seabed
@@ -815,17 +956,39 @@
     gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mvp));
     gl.uniform1f(L.uScan, scanY);
     gl.uniform1f(L.uWater, WATER);
+    gl.uniform1f(L.uTime, live);
     gl.uniform3fv(L.uPing, new Float32Array(pingOrigin));
     gl.uniform1f(L.uPingR, pingR);
     gl.uniform2fv(L.uPointer, new Float32Array(pointer));
     bindLines(rigPosBuf, rigKindBuf);
     gl.drawArrays(gl.LINES, 0, VERTS);
 
-    // the RPAS, flying its inspection orbit over the working deck
-    var orbit = time * 0.32;
+    // the crane hoist, swinging on its wire
+    hoistAt(live);
+    gl.bindBuffer(gl.ARRAY_BUFFER, hoistPosBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, hoistPos);
+    bindLines(hoistPosBuf, hoistKindBuf);
+    gl.drawArrays(gl.LINES, 0, 6);
+
+    // the school, only worth drawing once there is water above the camera
+    if (camY < WATER + 6) {
+      fishAt(live);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fishPosBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, fishPos);
+      bindLines(fishPosBuf, fishKindBuf);
+      gl.drawArrays(gl.LINES, 0, FISH * 4);
+    }
+
+    /* The RPAS flies its own orbit over the working deck, and gives way to the
+       cursor — it is being flown by someone who can see where you are looking.
+       The lead is eased so it drifts rather than snapping. */
+    rpasLead[0] += (pointer[0] * 1.5 - rpasLead[0]) * (reduced ? 1 : 0.035);
+    rpasLead[1] += (pointer[1] * 1.0 - rpasLead[1]) * (reduced ? 1 : 0.035);
+
+    var orbit = live * 0.32;
     var rpasModel = placement(
-      -2.4 + Math.cos(orbit) * 3.3,
-      DECK + 3.3 + Math.sin(time * 0.7) * 0.22,
+      -2.4 + Math.cos(orbit) * 3.3 + rpasLead[0],
+      DECK + 3.3 + Math.sin(live * 0.7) * 0.22 + rpasLead[1],
       Math.sin(orbit) * 3.3,
       -orbit
     );
