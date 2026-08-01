@@ -105,6 +105,12 @@ font request is made.
   find-in-page; the only CSS is the amber and an `::details-content` height
   transition behind `@supports (interpolate-size: allow-keywords)`, so engines
   without it simply cut open, which is what `<details>` has always done.
+- The navigation **wraps to a second row below 860px, it does not scroll**. It was
+  a horizontally scrolling strip with a mask fade, which put the last link outside
+  the clip at rest — and focus does not scroll a link back into a scroll container,
+  so tabbing to it left the focus ring off-screen (measured: 51px over in pt-BR,
+  15px in English, at 390px). Two short rows cost less than a link you can focus
+  but not see. Anything that would overflow the bar wraps; nothing in it scrolls.
 - More space above a heading than below it, throughout.
 - Section rhythm alternates ground: primer (hero) → gunmetal (findings) → primer
   (criteria) → gunmetal (log) → primer (capability) → primer (signature).

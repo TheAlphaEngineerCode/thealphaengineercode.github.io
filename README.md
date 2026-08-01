@@ -3,7 +3,7 @@
 Personal portfolio site: one page that consolidates two public GitHub identities
 and one shared LinkedIn, and sends the visitor into the actual repositories.
 
-**Live:** not published yet — see [Deploying](#deploying).
+**Live:** <https://thealphaengineercode.github.io/>
 
 ## What it is
 
@@ -27,7 +27,7 @@ past the subsea manifold, while a depth gauge in the left rail reads the descent
 | Motion | Scroll-driven descent, scan sweep, sonar ping, pointer reticle; all disabled under `prefers-reduced-motion` |
 | Responsive | Verified at 1440 and 390 px, both languages, no horizontal overflow |
 | Dependencies | None — no build step, no npm install, no external requests |
-| Verification | `node check.mjs` — 53 assertions, no install required |
+| Verification | `node check.mjs` — 61 assertions, no install required |
 | Analytics | None |
 
 ## Why no framework
@@ -84,11 +84,13 @@ proving anything.
 
 ## Deploying
 
-GitHub Pages serves the repository root as-is. `.nojekyll` is present so Jekyll
-does not process the files.
+Published from this repository, which is the `TheAlphaEngineerCode` user site —
+the name `thealphaengineercode.github.io` is what puts it on the root URL rather
+than under a path. Pages serves the repository root as-is and `.nojekyll` is
+present so Jekyll does not process the files.
 
-1. Push to a public repository on the `TheAlphaEngineerCode` account.
-2. Settings → Pages → Source: *Deploy from a branch* → `main` / `/ (root)`.
+Pushing to `main` deploys. There is no build step and no workflow: the branch is
+the artefact.
 
 ## Editing the content
 
