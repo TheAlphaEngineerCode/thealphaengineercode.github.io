@@ -64,15 +64,18 @@ telemetry for offshore — and a unified LinkedIn cover already merges them.
 
 ## Brand Commitments
 
-- Name: William Oliveira. The line under the name on this site is
-  `SOFTWARE & IA | SISTEMAS OFFSHORE` (`SOFTWARE & AI | OFFSHORE SYSTEMS` in
-  English), set by the user on 01/08/2026. Offshore is deliberately back on the
-  first screen: it is the half of the positioning no neighbouring portfolio can
-  copy, and dropping it cost more than the shorter line was worth. It deliberately no
-  longer matches the LinkedIn cover, which still reads
-  `SOFTWARE ENGINEER · OFFSHORE SYSTEMS` — if the cover is ever redone, that is the
-  line to reconcile. The page `<title>` still carries the older wording, which is a
-  separate decision from the visible line and has not been changed.
+- Name: William Oliveira. The line under the name reads
+  `SOFTWARE & IA | SISTEMAS OFFSHORE`, and `SOFTWARE & AI | OFFSHORE SYSTEMS` in
+  English — set by the user on 01/08/2026. Offshore stays on the first screen on
+  purpose: it is the half of the positioning no neighbouring portfolio can
+  truthfully copy, and a line without it was briefly tried and reversed.
+
+  Two things deliberately do **not** match that line, and neither is an oversight
+  to be tidied up. The LinkedIn cover still reads
+  `SOFTWARE ENGINEER · OFFSHORE SYSTEMS`; if the cover is ever redone, that is the
+  line to reconcile. The page `<title>` and `og:title` also keep the older
+  wording, because what a tab and a shared link say is a separate decision from
+  what the page shows, and the user has only settled the latter.
 - Principles already published as chips on the cover: `EVIDENCE-DRIVEN`,
   `OPERATIONS-FIRST`.
 - Two account identities that must not be blended into one brand:
