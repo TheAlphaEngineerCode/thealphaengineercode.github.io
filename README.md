@@ -61,17 +61,14 @@ word and the number beside it cannot contradict each other.
 
 ## Why it's different
 
-- **Numbers before adjectives.** Table counts, test counts, RBAC permissions, phase numbers —
-  each one sitting next to the repository that holds it.
-- **Declared limits are a feature, not fine print.** Every finding opens to state what it
-  refuses to do. A limit declared is engineering; a limit discovered in operation is an
-  accident.
-- **The colour law is printed on the page.** White is a measured value, amber a declared
-  limit, red the engineering channel, cyan the offshore channel, green in service. Nothing is
-  coloured for decoration.
-- **No cards anywhere.** The register is a table, because a report is a table.
-- **The claims about the site are checkable too.** "Zero external requests" is asserted by
-  `check.mjs` against the built page, not promised in this file.
+| The usual developer portfolio | This one |
+| --- | --- |
+| Adjectives — "robust", "scalable", "production-ready" | **Numbers**, each next to the repository that holds it |
+| Capabilities listed, weaknesses omitted | Every finding opens to a **declared limit**, in its own words |
+| Colour as decoration, a gradient per card | A **published colour key**: one colour, one meaning, printed on the page |
+| A grid of identical cards | A register — a report is a table, so this is a table |
+| Claims about the site itself taken on trust | `check.mjs` asserts them against the built page, including "zero external requests" |
+| Framework, build step, CDN, analytics tag | Three files, no dependency, nothing loaded from anyone else |
 
 ## Why no framework
 
