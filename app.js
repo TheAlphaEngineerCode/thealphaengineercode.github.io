@@ -429,14 +429,14 @@
   line([-6.2, DECK + 2.45, 1.0], [-6.2, DECK + 2.45, -1.0], 2);
 
   // Sea surface.
-  var EXT = 13;
+  var EXT = 22;
   for (g = -EXT; g <= EXT + 0.01; g += 2.6) {
     line([g, WATER, -EXT], [g, WATER, EXT], 1);
     line([-EXT, WATER, g], [EXT, WATER, g], 1);
   }
 
   // Seabed, denser than the surface so the bottom of the descent has a floor.
-  var BED = 17;
+  var BED = 26;
   for (g = -BED; g <= BED + 0.01; g += 2.2) {
     line([g, SEABED, -BED], [g, SEABED, BED], 3);
     line([-BED, SEABED, g], [BED, SEABED, g], 3);
@@ -470,6 +470,109 @@
   }
 
   var VERTS = pos.length / 3;
+
+  /* ------------------------------------------------------------------ */
+  /* Plating                                                             */
+  /*                                                                     */
+  /* The solid skin, generated from the same station table as the        */
+  /* wireframe above — two readings of one hull, never two hulls. It is  */
+  /* drawn first and the lines go over it, so the page keeps the         */
+  /* inspection drawing and gains the steel it was drawn on.             */
+  /* ------------------------------------------------------------------ */
+
+  var sPos = [];
+  var sNorm = [];
+  var sKind = [];
+
+  function sub3(a, b) {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+
+  function tri(a, b, c, k) {
+    var n = norm(cross(sub3(b, a), sub3(c, a)));
+    var v = [a, b, c];
+    for (var i2 = 0; i2 < 3; i2++) {
+      sPos.push(v[i2][0], v[i2][1], v[i2][2]);
+      sNorm.push(n[0], n[1], n[2]);
+      sKind.push(k);
+    }
+  }
+
+  function quad(a, b, c, d, k) {
+    tri(a, b, c, k);
+    tri(a, c, d, k);
+  }
+
+  /* A box with its faces facing outward, used for the accommodation block,
+     the wheelhouse, the containers and the crane pedestal. */
+  function solidBox(x0, x1, y0, y1, z0, z1, k) {
+    var p000 = [x0, y0, z0], p100 = [x1, y0, z0], p110 = [x1, y1, z0], p010 = [x0, y1, z0];
+    var p001 = [x0, y0, z1], p101 = [x1, y0, z1], p111 = [x1, y1, z1], p011 = [x0, y1, z1];
+    quad(p001, p101, p111, p011, k); // +z
+    quad(p100, p000, p010, p110, k); // -z
+    quad(p101, p100, p110, p111, k); // +x
+    quad(p000, p001, p011, p010, k); // -x
+    quad(p010, p011, p111, p110, k); // top
+    quad(p000, p100, p101, p001, k); // bottom
+  }
+
+  /* Hull plating: one strip of quads per pair of adjacent stations, closed at
+     the transom. The ribs are already ordered deck → chine → keel → chine →
+     deck, so consecutive pairs walk the section from sheer to sheer. */
+  for (i = 0; i < ribs.length - 1; i++) {
+    for (j = 0; j < 5; j++) {
+      quad(ribs[i][j], ribs[i][j + 1], ribs[i + 1][j + 1], ribs[i + 1][j], 0);
+    }
+  }
+
+  // Transom, and the main deck as a surface rather than a set of beams.
+  quad(ribs[0][0], ribs[0][1], ribs[0][4], ribs[0][5], 0);
+  quad(ribs[0][1], ribs[0][2], ribs[0][3], ribs[0][4], 0);
+
+  for (i = 0; i < ribs.length - 1; i++) {
+    var a0 = ribs[i][0], a5 = ribs[i][5];
+    var b0 = ribs[i + 1][0], b5 = ribs[i + 1][5];
+    quad([a0[0], a0[1], a0[2]], [b0[0], b0[1], b0[2]], [b5[0], b5[1], b5[2]], [a5[0], a5[1], a5[2]], 0);
+  }
+
+  /* Bulwark: a low wall round the working deck, which is what stops the deck
+     reading as a raft. Inner and outer face so it has thickness from any angle. */
+  for (i = 0; i < ribs.length - 1; i++) {
+    var w0 = ribs[i][0][2];
+    var w1 = ribs[i + 1][0][2];
+    var x0b = ribs[i][0][0];
+    var x1b = ribs[i + 1][0][0];
+    var dTop = ribs[i][0][1];
+    var dTop1 = ribs[i + 1][0][1];
+    quad([x0b, dTop, w0], [x1b, dTop1, w1], [x1b, dTop1 + 0.42, w1], [x0b, dTop + 0.42, w0], 0);
+    quad([x0b, dTop, -w0], [x0b, dTop + 0.42, -w0], [x1b, dTop1 + 0.42, -w1], [x1b, dTop1, -w1], 0);
+  }
+
+  // Accommodation block, wheelhouse and the crane pedestal, now solid.
+  solidBox(2.2, 5.6, DECK, DECK + 2.4, -1.3, 1.3, 2);
+  solidBox(3.0, 5.3, DECK + 2.4, DECK + 3.25, -1.12, 1.12, 2);
+  solidBox(1.35, 1.65, DECK, DECK + 1.7, 0.8, 1.1, 2);
+
+  // Cargo on the working deck: three containers, because an empty deck on an
+  // offshore support vessel is a vessel that is not working.
+  solidBox(-5.9, -3.9, DECK + 0.02, DECK + 0.72, -1.15, -0.15, 2);
+  solidBox(-5.9, -3.9, DECK + 0.02, DECK + 0.72, 0.15, 1.15, 2);
+  solidBox(-3.5, -1.9, DECK + 0.02, DECK + 0.72, -0.5, 0.5, 2);
+
+  /* Stern gear: a rudder and a four-bladed screw under the counter. Small, but
+     it is the difference between a hull and a shape. */
+  solidBox(-7.05, -6.75, KEEL - 0.55, KEEL + 0.35, -0.06, 0.06, 0);
+  var SCREW = [-6.55, KEEL - 0.1, 0];
+  for (j = 0; j < 4; j++) {
+    var ba = (j / 4) * Math.PI * 2;
+    var b1 = [SCREW[0], SCREW[1] + Math.cos(ba) * 0.44, SCREW[2] + Math.sin(ba) * 0.44];
+    var b2 = [SCREW[0] - 0.11, SCREW[1] + Math.cos(ba + 0.5) * 0.30, SCREW[2] + Math.sin(ba + 0.5) * 0.30];
+    // One face per blade: the lighting is two-sided, so a back face would be
+    // the same triangle with the same shading, drawn twice.
+    tri(SCREW, b1, b2, 0);
+  }
+
+  var SOLID_VERTS = sPos.length / 3;
 
   /* The RPAS flies its own inspection orbit, so it gets its own matrix. */
   var QUAD = [
@@ -507,8 +610,99 @@
       );
     }
   }
-  rline([0, -0.1, 0], [0, -0.24, 0.06]); // gimbal
+  // Landing skids and the gimbal yoke, so it has an underside instead of a hole.
+  for (i = 0; i < 2; i++) {
+    var sz = i ? 0.19 : -0.19;
+    rline([-0.16, -0.1, sz], [-0.16, -0.2, sz]);
+    rline([0.16, -0.1, sz], [0.16, -0.2, sz]);
+    rline([-0.2, -0.2, sz], [0.2, -0.2, sz]);
+  }
+  rline([0, -0.1, 0.05], [0, -0.2, 0.09]); // gimbal arm
+  rline([-0.05, -0.2, 0.09], [0.05, -0.2, 0.09]); // gimbal yoke
   var RVERTS = rp.length / 3;
+
+  /* The RPAS, solid. Built in the same local frame as its wireframe so both go
+     through the identical model matrix — the airframe, four booms, four motor
+     cans, the gimbal ball, and blades that are separate geometry because they
+     spin on their own. */
+  var drPos = [];
+  var drNorm = [];
+  var drKind = [];
+
+  function drTri(a, b, c) {
+    var n = norm(cross(sub3(b, a), sub3(c, a)));
+    var v = [a, b, c];
+    for (var m2 = 0; m2 < 3; m2++) {
+      drPos.push(v[m2][0], v[m2][1], v[m2][2]);
+      drNorm.push(n[0], n[1], n[2]);
+      drKind.push(4);
+    }
+  }
+
+  function drQuad(a, b, c, d) {
+    drTri(a, b, c);
+    drTri(a, c, d);
+  }
+
+  function drBox(x0, x1, y0, y1, z0, z1) {
+    var q000 = [x0, y0, z0], q100 = [x1, y0, z0], q110 = [x1, y1, z0], q010 = [x0, y1, z0];
+    var q001 = [x0, y0, z1], q101 = [x1, y0, z1], q111 = [x1, y1, z1], q011 = [x0, y1, z1];
+    drQuad(q001, q101, q111, q011);
+    drQuad(q100, q000, q010, q110);
+    drQuad(q101, q100, q110, q111);
+    drQuad(q000, q001, q011, q010);
+    drQuad(q010, q011, q111, q110);
+    drQuad(q000, q100, q101, q001);
+  }
+
+  drBox(-BODY, BODY, -0.1, 0, -BODY, BODY); // airframe
+  drBox(-0.09, 0.09, -0.19, -0.1, -0.05, 0.05); // gimbal ball
+
+  for (i = 0; i < 4; i++) {
+    var mx = QUAD[i][0] * 0.44;
+    var mz = QUAD[i][1] * 0.44;
+    // Boom out to the motor, and the motor can itself.
+    var bx = QUAD[i][0] * BODY;
+    var bz = QUAD[i][1] * BODY;
+    drQuad(
+      [bx, -0.035, bz - 0.03], [mx, 0.015, mz - 0.03],
+      [mx, 0.015, mz + 0.03], [bx, -0.035, bz + 0.03]
+    );
+    drQuad(
+      [bx, -0.075, bz + 0.03], [mx, -0.025, mz + 0.03],
+      [mx, -0.025, mz - 0.03], [bx, -0.075, bz - 0.03]
+    );
+    drBox(mx - 0.055, mx + 0.055, -0.02, 0.05, mz - 0.055, mz + 0.055);
+  }
+
+  var DRONE_VERTS = drPos.length / 3;
+
+  /* Blades in their own buffer: they spin far faster than the airframe turns,
+     so they take a second matrix rather than being baked into the body. */
+  var bladePos = [];
+  var bladeNorm = [];
+  var bladeKind = [];
+
+  for (i = 0; i < 4; i++) {
+    var px = QUAD[i][0] * 0.44;
+    var pz = QUAD[i][1] * 0.44;
+    for (j = 0; j < 2; j++) {
+      var ang = j * Math.PI;
+      var tipX = px + Math.cos(ang) * 0.2;
+      var tipZ = pz + Math.sin(ang) * 0.2;
+      var v1 = [px + Math.cos(ang + 0.35) * 0.05, 0.055, pz + Math.sin(ang + 0.35) * 0.05];
+      var v2 = [px + Math.cos(ang - 0.35) * 0.05, 0.05, pz + Math.sin(ang - 0.35) * 0.05];
+      var v3 = [tipX, 0.052, tipZ];
+      var n2 = norm(cross(sub3(v2, v1), sub3(v3, v1)));
+      [v1, v2, v3].forEach(function (v) {
+        bladePos.push(v[0], v[1], v[2]);
+        bladeNorm.push(n2[0], n2[1], n2[2]);
+        bladeKind.push(4);
+      });
+    }
+  }
+
+  var BLADE_VERTS = bladePos.length / 3;
 
   /* The crane hoist, rebuilt every frame because it swings. Two lines and a
      hook: six vertices is cheaper to re-upload than a matrix pass to rotate. */
@@ -600,21 +794,17 @@
     'return sin(p.x*0.42+t*1.05)*0.62+sin(p.y*0.33-t*0.77)*0.38;' +
     '}';
 
-  var LINE_VS =
-    'attribute vec3 aPos;attribute float aKind;' +
-    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;uniform float uTime;' +
-    // Extra roll, on top of the swell, when the hull is struck.
-    'uniform float uKick;' +
-    'uniform vec3 uPing;uniform float uPingR;uniform vec2 uPointer;' +
-    'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
-    'varying float vPing;varying float vNear;varying float vBeacon;' +
-    SWELL +
-    'void main(){' +
+  /* The plating and the wireframe are two draws of the same ship, so they have
+     to be displaced by exactly the same arithmetic. Sharing the source is the
+     only way to be sure: the moment these drift apart, the steel separates from
+     the lines drawn on it and the whole illusion goes. */
+  var DISPLACE =
+    'vec3 displace(vec3 aPos,float aKind,float uTime,float uWater,float uKick){' +
     'vec3 p=aPos;' +
     // The sea itself.
     'if(aKind>0.5&&aKind<1.5){p.y+=swell(p.xz,uTime)*0.34;}' +
-    // Hull, superstructure and beacons ride it: heave, then roll about the keel
-    // line, sampled at midships so bow and stern move together.
+    // Hull, plating, superstructure and beacons ride it: heave, then roll about
+    // the keel line, sampled at midships so bow and stern move together.
     'float hv=swell(vec2(0.0,0.0),uTime)*0.13+uKick*0.55;' +
     'float rl=swell(vec2(2.6,0.0),uTime+0.35)*0.028+uKick;' +
     'if(aKind<0.5||(aKind>1.5&&aKind<2.5)||(aKind>4.5&&aKind<5.5)){' +
@@ -632,6 +822,20 @@
     '))/(' +
     (DECK + 2.45 - SEABED).toFixed(3) +
     '),0.0,1.0);}' +
+    'return p;}';
+
+  var LINE_VS =
+    'attribute vec3 aPos;attribute float aKind;' +
+    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;uniform float uTime;' +
+    // Extra roll, on top of the swell, when the hull is struck.
+    'uniform float uKick;' +
+    'uniform vec3 uPing;uniform float uPingR;uniform vec2 uPointer;' +
+    'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
+    'varying float vPing;varying float vNear;varying float vBeacon;' +
+    SWELL +
+    DISPLACE +
+    'void main(){' +
+    'vec3 p=displace(aPos,aKind,uTime,uWater,uKick);' +
     'vec4 c=uMVP*vec4(p,1.0);gl_Position=c;' +
     'vGlow=exp(-abs(p.y-uScan)*2.3);' +
     'vKind=aKind;' +
@@ -648,6 +852,7 @@
     'precision mediump float;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
     'varying float vPing;varying float vNear;varying float vBeacon;' +
+    'uniform float uGhost;' +
     'void main(){' +
     'vec3 steel=vec3(0.86,0.62,0.52);' +
     'vec3 wet=vec3(0.36,0.72,0.92);' +
@@ -676,7 +881,58 @@
     'if(vKind>6.5&&vKind<7.5)a*=0.42;' +
     // The beacon is the one thing here allowed to be brighter than its neighbours.
     'if(vKind>4.5&&vKind<5.5){a=0.16+vBeacon*0.95;col=mix(base,vec3(1.0,1.0,0.92),vBeacon);}' +
-    'gl_FragColor=vec4(col,clamp(a,0.0,1.0));' +
+    'gl_FragColor=vec4(col,clamp(a,0.0,1.0)*uGhost);' +
+    '}';
+
+  /* Plating. Same displacement as the wireframe, plus a normal so the steel
+     catches light instead of reading as a flat silhouette. The lighting is
+     deliberately cheap and deliberately dim: this sits behind body copy, and a
+     bright hull would win a fight it should not be in. */
+  var SOLID_VS =
+    'attribute vec3 aPos;attribute vec3 aNormal;attribute float aKind;' +
+    'uniform mat4 uMVP;uniform float uWater;uniform float uTime;uniform float uKick;' +
+    'uniform float uScan;' +
+    'varying float vKind;varying float vShade;varying float vDepth;varying float vWet;' +
+    'varying float vGlow;' +
+    SWELL +
+    DISPLACE +
+    'void main(){' +
+    'vec3 p=displace(aPos,aKind,uTime,uWater,uKick);' +
+    // The normal rolls with the hull. Heave is a translation, so it does not.
+    'float rl=swell(vec2(2.6,0.0),uTime+0.35)*0.028+uKick;' +
+    'vec3 n=aNormal;' +
+    'if(aKind<0.5||(aKind>1.5&&aKind<2.5)){' +
+    'n=vec3(n.x,n.y*cos(rl)-n.z*sin(rl),n.y*sin(rl)+n.z*cos(rl));}' +
+    'vec3 key=normalize(vec3(-0.45,0.82,0.36));' +
+    'vec3 fill=normalize(vec3(0.6,0.15,-0.5));' +
+    // Two-sided: the hull is wound by hand from a station table, so half the
+    // faces come out with their normals pointing into the ship. Lighting the
+    // absolute value costs nothing and removes the patchwork that causes.
+    'vShade=0.46+0.44*abs(dot(n,key))+0.16*abs(dot(n,fill));' +
+    'vKind=aKind;' +
+    'vGlow=exp(-abs(p.y-uScan)*2.3);' +
+    'vWet=clamp((uWater-p.y)*0.55,0.0,1.0);' +
+    'vec4 c=uMVP*vec4(p,1.0);gl_Position=c;' +
+    'vDepth=clamp((c.w-20.0)/34.0,0.0,1.0);' +
+    '}';
+
+  var SOLID_FS =
+    'precision mediump float;' +
+    'varying float vKind;varying float vShade;varying float vDepth;varying float vWet;' +
+    'varying float vGlow;' +
+    'void main(){' +
+    // Painted steel: red-oxide primer above the waterline, antifouling below.
+    'vec3 hull=vec3(0.46,0.23,0.17);' +
+    'vec3 boot=vec3(0.30,0.13,0.12);' +
+    'vec3 house=vec3(0.40,0.34,0.31);' +
+    'vec3 base=mix(hull,boot,vWet);' +
+    'if(vKind>1.5&&vKind<2.5)base=house;' +
+    'if(vKind>3.5&&vKind<4.5)base=vec3(0.34,0.29,0.23);' +
+    'vec3 col=base*vShade+vec3(0.55,0.40,0.10)*vGlow*0.35;' +
+    // Fades with distance like everything else, and never goes fully opaque —
+    // the wireframe on top has to stay legible through it.
+    'float a=mix(0.90,0.44,vDepth);' +
+    'gl_FragColor=vec4(col,a);' +
     '}';
 
   var DUST_VS =
@@ -723,7 +979,8 @@
 
   var lineProg = program(LINE_VS, LINE_FS);
   var dustProg = program(DUST_VS, DUST_FS);
-  if (!lineProg || !dustProg) {
+  var solidProg = program(SOLID_VS, SOLID_FS);
+  if (!lineProg || !dustProg || !solidProg) {
     canvas.style.display = 'none';
     return;
   }
@@ -763,7 +1020,8 @@
     uKick: gl.getUniformLocation(lineProg, 'uKick'),
     uPing: gl.getUniformLocation(lineProg, 'uPing'),
     uPingR: gl.getUniformLocation(lineProg, 'uPingR'),
-    uPointer: gl.getUniformLocation(lineProg, 'uPointer')
+    uPointer: gl.getUniformLocation(lineProg, 'uPointer'),
+    uGhost: gl.getUniformLocation(lineProg, 'uGhost')
   };
 
   var D = {
@@ -774,9 +1032,53 @@
     uWater: gl.getUniformLocation(dustProg, 'uWater')
   };
 
+  var S = {
+    aPos: gl.getAttribLocation(solidProg, 'aPos'),
+    aNormal: gl.getAttribLocation(solidProg, 'aNormal'),
+    aKind: gl.getAttribLocation(solidProg, 'aKind'),
+    uMVP: gl.getUniformLocation(solidProg, 'uMVP'),
+    uWater: gl.getUniformLocation(solidProg, 'uWater'),
+    uTime: gl.getUniformLocation(solidProg, 'uTime'),
+    uKick: gl.getUniformLocation(solidProg, 'uKick'),
+    uScan: gl.getUniformLocation(solidProg, 'uScan')
+  };
+
+  var solidPosBuf = buffer(sPos);
+  var solidNormBuf = buffer(sNorm);
+  var solidKindBuf = buffer(sKind);
+  var dronePosBuf = buffer(drPos);
+  var droneNormBuf = buffer(drNorm);
+  var droneKindBuf = buffer(drKind);
+  var bladePosBuf = buffer(bladePos);
+  var bladeNormBuf = buffer(bladeNorm);
+  var bladeKindBuf = buffer(bladeKind);
+
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0, 0, 0, 0);
+
+  /* Depth is switched on only around the plating, so solids occlude each other
+     properly — the wheelhouse in front of the containers, the drone body in
+     front of its own far booms.
+
+     The wireframe is then drawn with depth off, straight over the top. That is
+     not a shortcut: an inspection drawing shows the frames inside the hull, and
+     depth-testing the lines against the plating hid every station rib and
+     longitudinal, which is the whole subject of the drawing. The steel fills
+     the silhouette; the drawing stays on it. */
+  gl.depthFunc(gl.LEQUAL);
+
+  function bindSolid(posBuf, normBuf, kindBuf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.enableVertexAttribArray(S.aPos);
+    gl.vertexAttribPointer(S.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+    gl.enableVertexAttribArray(S.aNormal);
+    gl.vertexAttribPointer(S.aNormal, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, kindBuf);
+    gl.enableVertexAttribArray(S.aKind);
+    gl.vertexAttribPointer(S.aKind, 1, gl.FLOAT, false, 0, 0);
+  }
 
   /* --- matrices ------------------------------------------------------ */
 
@@ -826,6 +1128,17 @@
     var s = Math.sin(ry);
     // prettier-ignore
     return [c,0,-s,0, 0,1,0,0, s,0,c,0, tx,ty,tz,1];
+  }
+
+  /* Blades turn about the drone's own vertical, fast enough to blur into discs
+     at any sane frame rate — which is the point, since a rotor you can count
+     the blades of is a rotor that has stopped. */
+  function rotorSpin(t) {
+    var a = t * 26;
+    var c = Math.cos(a);
+    var s = Math.sin(a);
+    // prettier-ignore
+    return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1];
   }
 
   /* Roll about the model's own long axis, composed inside the placement so the
@@ -1023,8 +1336,16 @@
     camY = WATER + 9.5 - dive * 16;
     var lookY = WATER + 1.6 - dive * 7.6;
     var aspect = W / Math.max(H, 1);
-    var radius = (aspect < 1 ? 34 : 27) - dive * 9;
-    var spin = 0.85 + (reduced ? 0 : time * 0.055) + dive * 1.1;
+    /* Closer than it used to be. At 27 the vessel filled under half the frame
+       and the rest was empty ground; this brings it in until the hull spans the
+       space left of the callouts. The portrait figure stays looser because a
+       phone has no width to give away. */
+    var radius = (aspect < 1 ? 28 : 17) - dive * 6;
+    /* A sway, not a full orbit. Turning all the way round meant the vessel spent
+       a good part of every cycle bow-on, where a 15-unit hull reads as a sliver
+       and the frame empties out. Swaying ±24° about three-quarters keeps it
+       broad to the camera at every moment; the descent still adds its own turn. */
+    var spin = 0.38 + (reduced ? 0 : Math.sin(time * 0.06) * 0.30) + dive * 1.1;
     var offsetX = narrow.matches ? 0 : -4.2 + dive * 4.2;
 
     var eye = [
@@ -1069,7 +1390,35 @@
       }
     }
 
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    /* depthMask gates the depth clear as well as depth writes, and the frame
+       ends with it off for the wireframe passes. Without putting it back first,
+       DEPTH_BUFFER_BIT is quietly ignored from the second frame on and the
+       buffer accumulates the nearest depth ever seen at each pixel — which
+       looks correct on load and rots the longer the page stays open. */
+    gl.depthMask(true);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    /* Plating first, so the wireframe and everything in the water can be tested
+       against it: the sea no longer draws through the hull, and the school
+       cannot swim out of the far side of the ship. */
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.useProgram(solidProg);
+    gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mvp));
+    gl.uniform1f(S.uWater, WATER);
+    gl.uniform1f(S.uTime, live);
+    gl.uniform1f(S.uKick, kick);
+    gl.uniform1f(S.uScan, scanY);
+    bindSolid(solidPosBuf, solidNormBuf, solidKindBuf);
+    gl.drawArrays(gl.TRIANGLES, 0, SOLID_VERTS);
+
+    /* Hidden-line with a ghost. The plating stays in the depth buffer, so the
+       wireframe is drawn twice off the same vertices: once for the edges the
+       steel does not hide, and once — faintly, testing GREATER — for the frames
+       that are inside the hull. That is what an inspection drawing looks like:
+       a solid plate with the structure showing through it, rather than an X-ray
+       where near and far are equally loud. */
+    gl.depthMask(false);
 
     // structure, sea, seabed
     gl.useProgram(lineProg);
@@ -1082,7 +1431,14 @@
     gl.uniform1f(L.uPingR, pingR);
     gl.uniform2fv(L.uPointer, new Float32Array(pointer));
     bindLines(rigPosBuf, rigKindBuf);
+    gl.depthFunc(gl.LEQUAL);
+    gl.uniform1f(L.uGhost, 1.0);
     gl.drawArrays(gl.LINES, 0, VERTS);
+    gl.depthFunc(gl.GREATER);
+    gl.uniform1f(L.uGhost, 0.22);
+    gl.drawArrays(gl.LINES, 0, VERTS);
+    gl.depthFunc(gl.LEQUAL);
+    gl.uniform1f(L.uGhost, 1.0);
 
     // the crane hoist, swinging on its wire
     hoistAt(live);
@@ -1115,11 +1471,36 @@
       placement(rpasWorld[0], rpasWorld[1], rpasWorld[2], -orbit),
       rollZ(rpasRoll)
     );
-    gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, rpasModel)));
+    var rpasMVP = mul(mvp, rpasModel);
+
+    // The airframe, solid, then its blades on their own much faster rotation.
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.useProgram(solidProg);
+    gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(rpasMVP));
+    bindSolid(dronePosBuf, droneNormBuf, droneKindBuf);
+    gl.drawArrays(gl.TRIANGLES, 0, DRONE_VERTS);
+
+    gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mul(rpasMVP, rotorSpin(live))));
+    bindSolid(bladePosBuf, bladeNormBuf, bladeKindBuf);
+    gl.drawArrays(gl.TRIANGLES, 0, BLADE_VERTS);
+
+    gl.depthMask(false);
+    gl.useProgram(lineProg);
+    gl.uniform1f(L.uGhost, 1.0);
+    gl.uniform1f(L.uScan, scanY);
+    gl.uniform1f(L.uWater, WATER);
+    gl.uniform1f(L.uTime, live);
+    gl.uniform1f(L.uKick, kick);
+    gl.uniform3fv(L.uPing, new Float32Array(pingOrigin));
+    gl.uniform1f(L.uPingR, pingR);
+    gl.uniform2fv(L.uPointer, new Float32Array(pointer));
+    gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(rpasMVP));
     bindLines(rpasPosBuf, rpasKindBuf);
     gl.drawArrays(gl.LINES, 0, RVERTS);
 
-    // suspended sediment
+    // suspended sediment, in front of everything as the haze it is
+    gl.disable(gl.DEPTH_TEST);
     gl.useProgram(dustProg);
     gl.uniformMatrix4fv(D.uMVP, false, new Float32Array(mvp));
     gl.uniform1f(D.uTime, reduced ? 6 : time);
