@@ -64,8 +64,12 @@ telemetry for offshore — and a unified LinkedIn cover already merges them.
 
 ## Brand Commitments
 
-- Name: William Oliveira. Positioning line already in use on the LinkedIn cover:
-  `SOFTWARE ENGINEER · OFFSHORE SYSTEMS`.
+- Name: William Oliveira. The line under the name on this site is `SOFTWARE & IA`
+  (`SOFTWARE & AI` in English), set by the user on 01/08/2026. It deliberately no
+  longer matches the LinkedIn cover, which still reads
+  `SOFTWARE ENGINEER · OFFSHORE SYSTEMS` — if the cover is ever redone, that is the
+  line to reconcile. The page `<title>` still carries the older wording, which is a
+  separate decision from the visible line and has not been changed.
 - Principles already published as chips on the cover: `EVIDENCE-DRIVEN`,
   `OPERATIONS-FIRST`.
 - Two account identities that must not be blended into one brand:

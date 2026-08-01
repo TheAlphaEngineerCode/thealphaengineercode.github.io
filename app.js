@@ -25,6 +25,7 @@
       'Animated illustration of an offshore support vessel seen in perspective, with an RPAS flying over the working deck. Scrolling the page flies an inspection descent, from the overflight down to the seabed.',
     'hero.thesis':
       'Before I wrote systems for offshore operations, I worked in them. That is why my systems expose the evidence behind every decision, declare their own limits, and leave the final word with the person who signs the report.',
+    'hero.role': 'Software &amp; AI',
     'hero.ctaPrimary': 'See the six systems',
     'hero.ctaSecondary': 'Get in touch',
 
@@ -32,10 +33,10 @@
     'callout.2': 'Aerial monitoring and AI applied to offshore',
     'callout.3': '6 public systems · green CI',
 
-    'strip.subject': 'Subject',
-    'strip.subjectV': 'Software Engineer · Offshore RPAS Pilot',
+    'strip.subject': 'Objective',
+    'strip.subjectV': 'Build and Master',
     'strip.domains': 'Domains',
-    'strip.domainsV': 'Software engineering · offshore systems',
+    'strip.domainsV': 'Computer Vision · Offshore Systems',
     'strip.base': 'Based in',
 
     'findings.h': 'Findings register',
@@ -146,7 +147,7 @@
 
     'sign.h': 'Signature',
     'sign.lede': 'Two domains, one person. Pick the channel by subject — both reach me.',
-    'sign.eng.h': 'Software engineering',
+    'sign.eng.h': 'Software developer',
     'sign.eng.p': 'Backend, platform, DevSecOps and developer tooling.',
     'sign.off.h': 'Offshore systems',
     'sign.off.p': 'Maritime operations, RPAS, inspection and operational intelligence.',
