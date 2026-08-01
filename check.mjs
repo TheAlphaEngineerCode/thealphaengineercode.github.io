@@ -11,6 +11,7 @@
    Set CHROME to point at another binary if the default path is wrong. */
 
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
@@ -82,6 +83,28 @@ const EN_KEYS = englishKeys();
 const MARKUP_KEYS = markupKeys();
 const missing = [...MARKUP_KEYS].filter((k) => !EN_KEYS.has(k));
 const orphaned = [...EN_KEYS].filter((k) => !MARKUP_KEYS.has(k));
+
+/* ---------------------------------------------------------------------- */
+/* Cache stamp                                                            */
+/*                                                                        */
+/* Pages serves everything with max-age=600. Portuguese lives in the       */
+/* markup and English in app.js, so a browser holding a stale app.js       */
+/* against a fresh index.html renders a half-translated page — which is    */
+/* how a "the English did not update" report happens when the deploy was   */
+/* fine. The ?v= stamp IS the hash of the two assets, so forgetting to     */
+/* bump it fails here instead of reaching a reader.                        */
+/* ---------------------------------------------------------------------- */
+
+function assetHash() {
+  // Normalise line endings: git hands out CRLF on Windows and LF elsewhere,
+  // and the stamp has to be the same number on both.
+  const read = (f) => readFileSync(resolve(HERE, f), 'utf8').replace(/\r\n/g, '\n');
+  return createHash('sha256').update(read('style.css') + read('app.js')).digest('hex').slice(0, 8);
+}
+
+const html = readFileSync(resolve(HERE, 'index.html'), 'utf8');
+const stamps = [...html.matchAll(/(?:href|src)="(?:style\.css|app\.js)\?v=([^"]+)"/g)].map((m) => m[1]);
+const wantStamp = assetHash();
 
 /* ---------------------------------------------------------------------- */
 /* Browser                                                                 */
@@ -185,6 +208,19 @@ note(EN_KEYS.size > 100, `English dictionary parsed (${EN_KEYS.size} keys agains
 note(
   [...MARKUP_KEYS, 'law.notAKey'].filter((k) => !EN_KEYS.has(k)).length === 1,
   'the comparison still catches a key that is genuinely absent'
+);
+
+console.log('\ncache stamp');
+note(stamps.length === 2, `style.css and app.js are both versioned (found ${stamps.length})`);
+note(
+  stamps.length === 2 && stamps[0] === stamps[1],
+  `both carry the same stamp (${[...new Set(stamps)].join(', ') || 'none'})`
+);
+note(
+  stamps.every((s) => s === wantStamp),
+  stamps.every((s) => s === wantStamp)
+    ? `the stamp matches the assets (${wantStamp})`
+    : `STALE: index.html says ${stamps[0] || 'nothing'}, the assets hash to ${wantStamp} — update both ?v= in index.html`
 );
 
 /* --- the page under two viewports and both languages ------------------- */
