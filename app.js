@@ -952,15 +952,34 @@
 
   /* Only offer the pointer cursor over empty layout space. Over a paragraph the
      text cursor is the honest one, and stealing it to advertise an easter egg
-     would cost more than the egg is worth. */
+     would cost more than the egg is worth.
+
+     elementFromPoint forces a layout flush, and this is reached from the frame
+     loop whenever the cursor rests on a target — which is exactly when the
+     scene should feel smoothest. The answer only changes when the pointer or
+     the scroll does, so it is cached against both. */
+  var spaceCache = { x: NaN, y: NaN, scroll: NaN, value: false };
+
   function overOwnSpace(x, y) {
+    var scroll = window.scrollY;
+    if (x === spaceCache.x && y === spaceCache.y && scroll === spaceCache.scroll) {
+      return spaceCache.value;
+    }
     var el = document.elementFromPoint(x, y);
-    return !!el && !el.closest('a, button, summary, input, p, h1, h2, h3, dd, dt, li, blockquote, time');
+    spaceCache.x = x;
+    spaceCache.y = y;
+    spaceCache.scroll = scroll;
+    spaceCache.value =
+      !!el && !el.closest('a, button, summary, input, p, h1, h2, h3, dd, dt, li, blockquote, time');
+    return spaceCache.value;
   }
 
   if (!reduced) {
     window.addEventListener('click', function (e) {
-      if (e.target.closest('a, button, summary, input, label')) return;
+      // The same test that decides whether to show the pointer cursor decides
+      // whether the click counts, or the page would promise one thing on hover
+      // and do another on click.
+      if (!overOwnSpace(e.clientX, e.clientY)) return;
       var hit = hitTest(e.clientX, e.clientY);
       if (hit === 'rpas') rpasKickAt = performance.now();
       else if (hit === 'ship') shipKickAt = performance.now();
