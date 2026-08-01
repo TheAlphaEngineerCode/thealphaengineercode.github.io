@@ -11,6 +11,7 @@ inside the public repository linked beside it. Open it and check — that is wha
 
 [![Deploy](https://github.com/TheAlphaEngineerCode/thealphaengineercode.github.io/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/TheAlphaEngineerCode/thealphaengineercode.github.io/actions/workflows/pages/pages-build-deployment)
 [![Live](https://img.shields.io/badge/live-thealphaengineercode.github.io-ffb703.svg)](https://thealphaengineercode.github.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Checks](https://img.shields.io/badge/checks-61_passing-3fb950.svg)](#verifying)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dd3fc.svg)](#why-no-framework)
 
@@ -189,10 +190,14 @@ please open an issue. The last of those is the most serious.
 
 ## License
 
-Deliberately split, because the two halves are not the same thing:
+The code is under the **MIT License** — see [LICENSE](./LICENSE), which is the standard text
+kept unmodified so that tooling can recognise it. Reuse it, including commercially.
 
-- **The code** — markup, stylesheet, script, and the verification pass — is under the **MIT
-  License**, see [LICENSE](./LICENSE). Reuse it, including commercially.
-- **The content** — name, likeness, biography, work history, project claims and contact
-  addresses — is **not licensed for reuse**, and neither are the bundled font files, which
-  carry their own upstream licences in [`fonts/`](./fonts/).
+Two things sit outside that grant, and [NOTICE.md](./NOTICE.md) says so in full: the
+**content** — name, biography, work history, project claims and contact addresses — is
+published to be checked, not republished; and the **fonts** in [`fonts/`](./fonts/) are
+redistributed under the SIL Open Font License 1.1, detailed in
+[`fonts/LICENSE.md`](./fonts/LICENSE.md).
+
+Strip the content and the fonts and what is left is MIT, owing nothing but the copyright
+notice.

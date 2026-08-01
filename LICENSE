@@ -19,21 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-WHAT THIS LICENSE DOES NOT COVER
-
-The MIT grant above applies to the software in this repository: index.html,
-style.css, app.js, check.mjs and the accompanying documentation.
-
-It does not apply to:
-
-1. THE CONTENT. The name, likeness, biography, employment history, project
-   claims, measured figures and contact addresses presented by this site
-   describe a real person and are not licensed for reuse. Reuse the code as a
-   starting point; replace the content with your own.
-
-2. THE FONTS. The files in fonts/ are redistributed under the SIL Open Font
-   License 1.1, which is a separate grant with its own conditions. See
-   fonts/LICENSE.md for the families, their authors and the licence text.
