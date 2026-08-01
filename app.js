@@ -622,8 +622,10 @@
     'p.z=yy*sin(rl)+zz*cos(rl);' +
     '}' +
     // The umbilical is tied to the deck at one end and the mudline at the other,
-    // so it takes the heave in proportion to how high up it is.
-    'if(aKind>5.5){p.y+=hv*clamp((p.y-(' +
+    // so it takes the heave in proportion to how high up it is. Bounded above,
+    // or kind 7 joins in and the school bobs in sympathy with a ship it is
+    // swimming well below.
+    'if(aKind>5.5&&aKind<6.5){p.y+=hv*clamp((p.y-(' +
     SEABED.toFixed(3) +
     '))/(' +
     (DECK + 2.45 - SEABED).toFixed(3) +
@@ -659,14 +661,17 @@
     'if(vKind>3.5&&vKind<4.5)base=vec3(1.0,0.72,0.10);' +
     'if(vKind>4.5&&vKind<5.5)base=vec3(1.0,0.86,0.55);' +
     'if(vKind>5.5&&vKind<6.5)base=bed;' +
-    'if(vKind>6.5)base=vec3(0.62,0.86,0.98);' +
+    // Bounded even though 7 is the last kind today: an open upper end is what
+    // silently swallowed the beacons and the umbilical into the RPAS amber, and
+    // it would do it again to whatever gets added next.
+    'if(vKind>6.5&&vKind<7.5)base=vec3(0.62,0.86,0.98);' +
     'float hot=clamp(vGlow*0.92+vPing+vNear*0.55,0.0,1.0);' +
     'vec3 col=mix(base,vec3(1.0,0.75,0.08),hot);' +
     'float a=mix(1.0,0.34,vDepth)+vGlow*0.6+vPing*0.8+vNear*0.35;' +
     'if(vKind>0.5&&vKind<1.5)a*=0.55;' +
     'if(vKind>2.5&&vKind<3.5)a*=0.5;' +
     'if(vKind>5.5&&vKind<6.5)a*=0.5;' +
-    'if(vKind>6.5)a*=0.42;' +
+    'if(vKind>6.5&&vKind<7.5)a*=0.42;' +
     // The beacon is the one thing here allowed to be brighter than its neighbours.
     'if(vKind>4.5&&vKind<5.5){a=0.16+vBeacon*0.95;col=mix(base,vec3(1.0,1.0,0.92),vBeacon);}' +
     'gl_FragColor=vec4(col,clamp(a,0.0,1.0));' +
