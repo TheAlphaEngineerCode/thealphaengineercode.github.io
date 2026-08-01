@@ -603,6 +603,8 @@
   var LINE_VS =
     'attribute vec3 aPos;attribute float aKind;' +
     'uniform mat4 uMVP;uniform float uScan;uniform float uWater;uniform float uTime;' +
+    // Extra roll, on top of the swell, when the hull is struck.
+    'uniform float uKick;' +
     'uniform vec3 uPing;uniform float uPingR;uniform vec2 uPointer;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
     'varying float vPing;varying float vNear;varying float vBeacon;' +
@@ -613,8 +615,8 @@
     'if(aKind>0.5&&aKind<1.5){p.y+=swell(p.xz,uTime)*0.34;}' +
     // Hull, superstructure and beacons ride it: heave, then roll about the keel
     // line, sampled at midships so bow and stern move together.
-    'float hv=swell(vec2(0.0,0.0),uTime)*0.13;' +
-    'float rl=swell(vec2(2.6,0.0),uTime+0.35)*0.028;' +
+    'float hv=swell(vec2(0.0,0.0),uTime)*0.13+uKick*0.55;' +
+    'float rl=swell(vec2(2.6,0.0),uTime+0.35)*0.028+uKick;' +
     'if(aKind<0.5||(aKind>1.5&&aKind<2.5)||(aKind>4.5&&aKind<5.5)){' +
     'p.y+=hv;' +
     'float yy=p.y-uWater;float zz=p.z;' +
@@ -758,6 +760,7 @@
     uScan: gl.getUniformLocation(lineProg, 'uScan'),
     uWater: gl.getUniformLocation(lineProg, 'uWater'),
     uTime: gl.getUniformLocation(lineProg, 'uTime'),
+    uKick: gl.getUniformLocation(lineProg, 'uKick'),
     uPing: gl.getUniformLocation(lineProg, 'uPing'),
     uPingR: gl.getUniformLocation(lineProg, 'uPingR'),
     uPointer: gl.getUniformLocation(lineProg, 'uPointer')
@@ -825,6 +828,15 @@
     return [c,0,-s,0, 0,1,0,0, s,0,c,0, tx,ty,tz,1];
   }
 
+  /* Roll about the model's own long axis, composed inside the placement so the
+     RPAS rolls around its heading rather than around the world. */
+  function rollZ(a) {
+    var c = Math.cos(a);
+    var s = Math.sin(a);
+    // prettier-ignore
+    return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1];
+  }
+
   /* --- callouts anchored to real points on the structure -------------- */
 
   /* Spread down the vessel — masthead, crane boom, hull at the waterline — so
@@ -853,6 +865,7 @@
   var W = 0;
   var H = 0;
   var pointer = [9, 9]; // off-screen until a real pointer shows up
+  var pointerPx = [-999, -999]; // the same thing in CSS pixels, for hit testing
   var narrow = window.matchMedia('(max-width: 860px)');
   var scrollTarget = 0;
   var scrollEased = 0;
@@ -892,9 +905,66 @@
       function (e) {
         if (e.pointerType === 'touch') return;
         pointer = [(e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2];
+        pointerPx = [e.clientX, e.clientY];
       },
       { passive: true }
     );
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The two things you can touch                                        */
+  /*                                                                     */
+  /* Click the RPAS and it rolls; click the hull and it takes a sea on   */
+  /* the beam. The canvas stays pointer-events: none and the hit test    */
+  /* runs off a window listener instead, so this can never swallow a     */
+  /* click meant for a link, a summary or a selection drag.              */
+  /* ------------------------------------------------------------------ */
+
+  /* A vessel is long, so one circle around midships either misses the bow or
+     swallows half the sky depending on the camera angle. These trace the hull
+     from transom to wheelhouse and each carries a modest radius; the union of
+     them is roughly the silhouette. */
+  var SHIP_POINTS = [
+    [-6.4, DECK + 0.4, 0],
+    [-3.4, DECK + 0.5, 0],
+    [-0.4, DECK + 0.5, 0],
+    [2.6, DECK + 1.4, 0],
+    [5.0, DECK + 2.2, 0],
+    [7.0, DECK + 0.8, 0]
+  ];
+
+  var HIT = { rpas: 46, ship: 74 }; // screen radius in CSS pixels
+  var rpasScreen = null;
+  var shipScreen = []; // one projected point per SHIP_POINTS entry
+  var rpasKickAt = -1;
+  var shipKickAt = -1;
+  var sceneHot = false;
+
+  function hitTest(x, y) {
+    // The RPAS is smaller and flies over the hull, so it gets first refusal.
+    if (rpasScreen && Math.hypot(x - rpasScreen[0], y - rpasScreen[1]) < HIT.rpas) return 'rpas';
+    for (var n = 0; n < shipScreen.length; n++) {
+      var p = shipScreen[n];
+      if (p && Math.hypot(x - p[0], y - p[1]) < HIT.ship) return 'ship';
+    }
+    return null;
+  }
+
+  /* Only offer the pointer cursor over empty layout space. Over a paragraph the
+     text cursor is the honest one, and stealing it to advertise an easter egg
+     would cost more than the egg is worth. */
+  function overOwnSpace(x, y) {
+    var el = document.elementFromPoint(x, y);
+    return !!el && !el.closest('a, button, summary, input, p, h1, h2, h3, dd, dt, li, blockquote, time');
+  }
+
+  if (!reduced) {
+    window.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, summary, input, label')) return;
+      var hit = hitTest(e.clientX, e.clientY);
+      if (hit === 'rpas') rpasKickAt = performance.now();
+      else if (hit === 'ship') shipKickAt = performance.now();
+    });
   }
 
   /* Crossing into a new station fires a fresh sonar ping from the hull axis.
@@ -919,6 +989,7 @@
 
   var camY = 12;
   var rpasLead = [0, 0]; // eased pointer influence on the RPAS
+  var rpasWorld = [0, 0, 0]; // where it actually is this frame, for the hit test
 
   /* --- frame --------------------------------------------------------- */
 
@@ -954,6 +1025,31 @@
     // one pose. Everything still draws — it simply stops moving.
     var live = reduced ? 6.2 : time;
 
+    /* Struck on the beam: one hard roll that rings down over three seconds
+       rather than stopping dead. The hoist and the beacons are carried along by
+       the same shader term, so the crane swings and the mast light sweeps
+       without either of them knowing a click happened. */
+    var kick = 0;
+    if (shipKickAt >= 0) {
+      var ku = (t - shipKickAt) / 3200;
+      if (ku >= 1) shipKickAt = -1;
+      else kick = Math.sin(ku * 15.5) * 0.2 * Math.exp(-ku * 3.1);
+    }
+
+    /* The RPAS answers with a roll, and loses a little height through it the
+       way an airframe does when lift stops pointing up. */
+    var rpasRoll = 0;
+    var rpasDip = 0;
+    if (rpasKickAt >= 0) {
+      var ru = (t - rpasKickAt) / 1500;
+      if (ru >= 1) rpasKickAt = -1;
+      else {
+        var e = ru < 0.5 ? 2 * ru * ru : 1 - Math.pow(-2 * ru + 2, 2) / 2;
+        rpasRoll = e * Math.PI * 2;
+        rpasDip = -Math.sin(ru * Math.PI) * 0.55;
+      }
+    }
+
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     // structure, sea, seabed
@@ -962,6 +1058,7 @@
     gl.uniform1f(L.uScan, scanY);
     gl.uniform1f(L.uWater, WATER);
     gl.uniform1f(L.uTime, live);
+    gl.uniform1f(L.uKick, kick);
     gl.uniform3fv(L.uPing, new Float32Array(pingOrigin));
     gl.uniform1f(L.uPingR, pingR);
     gl.uniform2fv(L.uPointer, new Float32Array(pointer));
@@ -991,11 +1088,13 @@
     rpasLead[1] += (pointer[1] * 1.0 - rpasLead[1]) * (reduced ? 1 : 0.035);
 
     var orbit = live * 0.32;
-    var rpasModel = placement(
-      -2.4 + Math.cos(orbit) * 3.3 + rpasLead[0],
-      DECK + 3.3 + Math.sin(live * 0.7) * 0.22 + rpasLead[1],
-      Math.sin(orbit) * 3.3,
-      -orbit
+    rpasWorld[0] = -2.4 + Math.cos(orbit) * 3.3 + rpasLead[0];
+    rpasWorld[1] = DECK + 3.3 + Math.sin(live * 0.7) * 0.22 + rpasLead[1] + rpasDip;
+    rpasWorld[2] = Math.sin(orbit) * 3.3;
+
+    var rpasModel = mul(
+      placement(rpasWorld[0], rpasWorld[1], rpasWorld[2], -orbit),
+      rollZ(rpasRoll)
     );
     gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, rpasModel)));
     bindLines(rpasPosBuf, rpasKindBuf);
@@ -1014,6 +1113,7 @@
     gl.vertexAttribPointer(D.aSeed, 1, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.POINTS, 0, PARTICLES);
 
+    updateTargets(mvp);
     updateInstruments(t, dive, mvp);
 
     if (!reduced) requestAnimationFrame(draw);
@@ -1026,6 +1126,26 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, kindBuf);
     gl.enableVertexAttribArray(L.aKind);
     gl.vertexAttribPointer(L.aKind, 1, gl.FLOAT, false, 0, 0);
+  }
+
+  /* Where the two touchable things landed on screen this frame, and whether the
+     cursor is over one of them. Both come from the same projection the callouts
+     use, so a target can never be somewhere the eye does not see it. */
+  function updateTargets(mvp) {
+    rpasScreen = project(rpasWorld, mvp, W, H);
+    for (var n = 0; n < SHIP_POINTS.length; n++) {
+      shipScreen[n] = project(SHIP_POINTS[n], mvp, W, H);
+    }
+
+    var over =
+      !narrow.matches &&
+      !!hitTest(pointerPx[0], pointerPx[1]) &&
+      overOwnSpace(pointerPx[0], pointerPx[1]);
+
+    if (over !== sceneHot) {
+      sceneHot = over;
+      document.documentElement.toggleAttribute('data-scene-hot', over);
+    }
   }
 
   function updateInstruments(t, dive, mvp) {

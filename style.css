@@ -86,6 +86,14 @@ canvas {
   height: 100%;
 }
 
+/* The RPAS and the hull answer a click. The attribute is only set when the
+   cursor is over one of them AND over empty layout space, so the text cursor
+   is never stolen to advertise it. */
+html[data-scene-hot],
+html[data-scene-hot] body {
+  cursor: pointer;
+}
+
 /* Keeps body copy off the brightest members without hiding the structure. */
 .backdrop__surface {
   position: absolute;
