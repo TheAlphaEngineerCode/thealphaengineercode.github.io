@@ -129,6 +129,23 @@ One authored grammar: **the scan**, and one authored journey: **the descent**.
   (`uPing`/`uPingR`) that brightens whatever it passes through.
 - The pointer carries a reticle: members within 0.20 NDC of the cursor brighten
   (`uPointer`), so the scene answers the hand.
+- **One swell drives everything on the water.** A single wave function is sampled
+  twice: per sea vertex to raise the surface, and at the vessel's own position to
+  give it heave and roll. The ship therefore rides the wave the water is drawing
+  rather than bobbing to a private rhythm, which is the difference between a sea
+  and a wobble. The umbilical takes the heave in proportion to its height, so it
+  stays tied to the deck at one end and planted at the manifold at the other.
+- Secondary motion the swell gets for free: the crane hoist hangs from the boom as
+  a pendulum whose amplitude grows and decays, and the navigation beacons at the
+  masthead and stern flash on a short period rather than pulsing.
+- A school of 26 keeps to the water column, each with a body and a tail that beats.
+  They appear only once the camera is under way, so they are company for the
+  descent rather than decoration on the hero.
+- **Two things answer a click.** The RPAS rolls through 360° about its heading and
+  loses height mid-manoeuvre; the hull takes a sea on the beam, one hard roll that
+  rings down over three seconds. The hull kick feeds the same shader term as the
+  swell, so the crane swings and the beacon sweeps without either knowing a click
+  happened — secondary motion for free, again.
 - Everywhere else, an `IntersectionObserver` adds `.is-scanned`, which wipes the
   heading in via `clip-path`, draws the corner brackets, and counts measured
   numbers up from zero the way an instrument settles.
@@ -146,7 +163,9 @@ An offshore support vessel, lofted from eight transverse stations
 (`STATIONS_HULL`) that each carry their own beam, keel rise and sheer: ribs,
 six longitudinals, transom plate, working-deck beams and cargo rails, forward
 accommodation block and wheelhouse with a window band, mast with two yardarms,
-deck crane with boom and hoist, stern A-frame. Below it, a seabed grid at
+deck crane with boom, stern A-frame, and navigation beacons at the masthead and
+stern. The hoist is not in the static buffer: it swings, so it is rebuilt each
+frame. Below it, a seabed grid at
 `SEABED = -4.2`, a subsea manifold, its pipeline, and an umbilical hanging in a
 catenary from the A-frame down to the manifold. A sea grid sits at `WATER = 3.55`;
 members below it tint toward cyan in the fragment shader.
@@ -165,6 +184,19 @@ The depth gauge in the left rail reads the camera's real height against the
 waterline, scaled at 4.2 m per world unit, and names the station it is passing
 through. The label is derived from the depth, never from the scroll position, so
 the number and the word can never disagree.
+
+The two clickable things are hit-tested off a **window** listener while the canvas
+stays `pointer-events: none`, so the scene can never swallow a click meant for a
+link, a disclosure or a selection drag. A vessel is long, so the hull is sampled at
+six points from transom to wheelhouse rather than one circle at midships, which
+missed the bow at most camera angles. The pointer cursor appears only over a target
+**and** over empty layout space — over a paragraph the text cursor is the honest
+one — and the click obeys that same test, so hover and click never disagree.
+
+Every `aKind`/`vKind` branch in both shaders is bounded at both ends, including the
+highest. An open upper end has twice silently absorbed a newly added kind: the
+beacons and the umbilical into the RPAS amber, and later the school into the
+umbilical's heave.
 
 If `getContext('webgl')` fails, the canvas is hidden and the CSS ground carries the
 hero unchanged.
