@@ -159,6 +159,25 @@ content is visible by default.
 
 Hand-written WebGL, no library, one fixed canvas behind the whole document.
 
+**It is plated, and the drawing sits on the plate.** A solid skin is generated from
+the same station table the wireframe is built from — two readings of one hull,
+never two hulls — with bulwarks, a deck surface, containers on the working deck, a
+rudder and screw, and solid volumes for the accommodation block, wheelhouse and
+crane pedestal.
+
+Getting that to read took three attempts, and the two failures are the useful part.
+Depth-testing the wireframe against the plating hid every station rib and
+longitudinal, which is the entire subject of an inspection drawing. Ignoring depth
+left the far side drawing over the near plating, so nothing looked solid. What
+works is **hidden-line with a ghost**: the plate owns the depth buffer, and the
+wireframe is drawn twice off the same vertices — full strength for the edges the
+steel does not hide, and faint, testing `GREATER`, for the frames inside it.
+
+The vertex displacement is **shared source** between the solid and line shaders. If
+that arithmetic ever differs between plate and line, the steel separates from the
+drawing on it. Lighting is two-sided (`abs(dot)`) because a hull wound by hand from
+a station table comes out with half its normals pointing inboard.
+
 An offshore support vessel, lofted from eight transverse stations
 (`STATIONS_HULL`) that each carry their own beam, keel rise and sheer: ribs,
 six longitudinals, transom plate, working-deck beams and cargo rails, forward
@@ -171,7 +190,8 @@ catenary from the A-frame down to the manifold. A sea grid sits at `WATER = 3.55
 members below it tint toward cyan in the fragment shader.
 
 An RPAS flies its own inspection orbit over the working deck, drawn in a second
-pass with its own model matrix. 900 sediment points drift upward through the water
+pass with its own model matrix: an airframe, four booms and motor cans, a gimbal
+ball, skids, and blades on a separate and much faster rotation. 900 sediment points drift upward through the water
 column in a points program, amber above the waterline and cyan below.
 
 Three DOM callouts are positioned each frame by projecting real model-space anchor
@@ -179,6 +199,18 @@ points — masthead, crane boom, hull at the waterline — through the same MVP 
 They hide when the anchor goes behind the camera, leaves the safe area, or would
 land within 46px of a label already placed. Below 860px they leave the canvas and
 become a plain annotated list, so the facts survive on a phone.
+
+**The camera sways rather than orbits.** A full turn meant the vessel spent much of
+every cycle bow-on, where a 15-unit hull reads as a sliver and the frame empties
+out. It now swings ±17° about three-quarters, so the ship is broad to the camera at
+every moment, at a radius of 17 rather than 27. The sea and seabed grids were
+widened to match, or the grid's own edge becomes the horizon.
+
+Note for anyone touching the frame loop: `depthMask` gates the depth **clear**, not
+just depth writes. The frame ends with it off for the wireframe passes, so it has
+to be turned back on before `gl.clear`, or `DEPTH_BUFFER_BIT` is ignored from the
+second frame on and the buffer accumulates the nearest depth ever seen. That looks
+correct on load and rots the longer the page stays open.
 
 The depth gauge in the left rail reads the camera's real height against the
 waterline, scaled at 4.2 m per world unit, and names the station it is passing
