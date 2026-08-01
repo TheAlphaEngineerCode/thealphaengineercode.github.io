@@ -95,16 +95,28 @@ const orphaned = [...EN_KEYS].filter((k) => !MARKUP_KEYS.has(k));
 /* bump it fails here instead of reaching a reader.                        */
 /* ---------------------------------------------------------------------- */
 
+/* Every asset the markup pulls in and can go stale against it. fonts.css is in
+   here because it has broken before — a wrong folder in its url() meant no font
+   loaded at all — and a cached copy of that is a broken page for ten minutes. */
+const VERSIONED = ['style.css', 'app.js', 'fonts/fonts.css'];
+
 function assetHash() {
   // Normalise line endings: git hands out CRLF on Windows and LF elsewhere,
   // and the stamp has to be the same number on both.
   const read = (f) => readFileSync(resolve(HERE, f), 'utf8').replace(/\r\n/g, '\n');
-  return createHash('sha256').update(read('style.css') + read('app.js')).digest('hex').slice(0, 8);
+  return createHash('sha256').update(VERSIONED.map(read).join('\0')).digest('hex').slice(0, 8);
 }
 
 const html = readFileSync(resolve(HERE, 'index.html'), 'utf8');
-const stamps = [...html.matchAll(/(?:href|src)="(?:style\.css|app\.js)\?v=([^"]+)"/g)].map((m) => m[1]);
+const stampPattern = new RegExp(
+  '(?:href|src)="(?:' + VERSIONED.map((f) => f.replace(/[.]/g, '\\.')).join('|') + ')\\?v=([^"]+)"',
+  'g'
+);
+const stamps = [...html.matchAll(stampPattern)].map((m) => m[1]);
 const wantStamp = assetHash();
+// `[].every()` is true, so the staleness check has to require the full set or it
+// passes for a page that carries no stamps at all.
+const stamped = stamps.length === VERSIONED.length && stamps.every((s) => s === wantStamp);
 
 /* ---------------------------------------------------------------------- */
 /* Browser                                                                 */
@@ -211,16 +223,20 @@ note(
 );
 
 console.log('\ncache stamp');
-note(stamps.length === 2, `style.css and app.js are both versioned (found ${stamps.length})`);
 note(
-  stamps.length === 2 && stamps[0] === stamps[1],
-  `both carry the same stamp (${[...new Set(stamps)].join(', ') || 'none'})`
+  stamps.length === VERSIONED.length,
+  `every cacheable asset is versioned (${stamps.length} of ${VERSIONED.length}: ${VERSIONED.join(', ')})`
 );
 note(
-  stamps.every((s) => s === wantStamp),
-  stamps.every((s) => s === wantStamp)
+  stamps.length > 0 && new Set(stamps).size === 1,
+  `they all carry the same stamp (${[...new Set(stamps)].join(', ') || 'none found'})`
+);
+note(
+  stamped,
+  stamped
     ? `the stamp matches the assets (${wantStamp})`
-    : `STALE: index.html says ${stamps[0] || 'nothing'}, the assets hash to ${wantStamp} — update both ?v= in index.html`
+    : `STALE: index.html says ${[...new Set(stamps)].join('/') || 'nothing'}, the assets hash to ` +
+      `${wantStamp} — set ?v=${wantStamp} on all ${VERSIONED.length} tags in index.html`
 );
 
 /* --- the page under two viewports and both languages ------------------- */

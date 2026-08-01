@@ -162,12 +162,13 @@ artefact.**
   the table it has to match.
 - **Nothing in the top bar scrolls.** Anything that would overflow it wraps. That rule exists
   because a scrolling strip left a focusable link outside the clip, and it is asserted.
-- **After changing `style.css` or `app.js`, update the `?v=` stamp** on both tags in
-  `index.html`. `node check.mjs` recomputes the hash, fails when it drifts and prints the value
-  to paste in — so this is one you get told about rather than one you have to remember. It
-  matters because Portuguese lives in the markup and English in the script: without the stamp,
-  a reader on a ten-minute-old cache can get a fresh `index.html` with a stale `app.js` and see
-  a page that is half-translated.
+- **After changing `style.css`, `app.js` or `fonts/fonts.css`, update the `?v=` stamp** on all
+  three tags in `index.html`. `node check.mjs` recomputes the hash, fails when it drifts and
+  prints the value to paste in — so this is one you get told about rather than one you have to
+  remember. It matters because Portuguese lives in the markup and English in the script:
+  without the stamp, a reader on a ten-minute-old cache can get a fresh `index.html` with a
+  stale `app.js` and see a page that is half-translated. `fonts.css` is stamped for the same
+  reason — a wrong folder in its `url()` once meant no font loaded at all.
 - **The depth bands** come from `STATIONS`, keyed by metres below the waterline. Change the
   camera range and the labels follow, because the label is derived from the depth rather than
   from the scroll position.
