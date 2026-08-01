@@ -1,44 +1,103 @@
-# Portfolio — William Oliveira
+<div align="center">
 
-Personal portfolio site: one page that consolidates two public GitHub identities
-and one shared LinkedIn, and sends the visitor into the actual repositories.
+# William Oliveira — Portfolio
 
-**Live:** <https://thealphaengineercode.github.io/>
+**A portfolio built as an inspection record — every claim wired to the repository that proves it.**
 
-## What it is
+Most developer portfolios ask you to take their numbers on faith. This one is written the way
+its subject writes reports offshore: each project is a **numbered finding** with a
+classification, measured values and a **declared limit**, and every number on the page lives
+inside the public repository linked beside it. Open it and check — that is what public is for.
 
-The page is built as the artefact its subject produces: an **inspection record**.
-Every project is a numbered finding with a classification, verified measurements
-and a link to the repository that proves them. Nothing on the page claims a number
-that the linked repository cannot confirm.
+[![Deploy](https://github.com/TheAlphaEngineerCode/thealphaengineercode.github.io/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/TheAlphaEngineerCode/thealphaengineercode.github.io/actions/workflows/pages/pages-build-deployment)
+[![Live](https://img.shields.io/badge/live-thealphaengineercode.github.io-ffb703.svg)](https://thealphaengineercode.github.io/)
+[![Checks](https://img.shields.io/badge/checks-61_passing-3fb950.svg)](#verifying)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-7dd3fc.svg)](#why-no-framework)
 
-The first viewport is an offshore support vessel rendered in WebGL, an RPAS flying
-its inspection orbit over the working deck, with three annotation callouts anchored
-to real points in the 3D model. Scrolling the page flies the inspection descent:
-the camera drops from an overflight at +40 m through the waterline to the seabed,
-past the subsea manifold, while a depth gauge in the left rail reads the descent.
+</div>
 
-## Current state
+---
 
-| Area | State |
-| --- | --- |
-| Content | Complete, bilingual (pt-BR / English) with a language switcher |
-| 3D scene | Hand-written WebGL, no library; graceful fallback to the CSS grounds |
-| Motion | Scroll-driven descent, scan sweep, sonar ping, pointer reticle; all disabled under `prefers-reduced-motion` |
-| Responsive | Verified at 1440 and 390 px, both languages, no horizontal overflow |
-| Dependencies | None — no build step, no npm install, no external requests |
-| Verification | `node check.mjs` — 61 assertions, no install required |
-| Analytics | None |
+## Current state — read this before cloning
+
+**Live at <https://thealphaengineercode.github.io/>.** Complete and deployed: six findings,
+bilingual pt-BR / English from one dictionary, a hand-written WebGL scene, and 61 assertions
+that run against the built page.
+
+**This is a personal site, not a template.** The code is yours to reuse; the content — name,
+biography, work history, project claims, contact addresses — is not. See
+[License](#license), which is deliberately split.
+
+What does **not** exist here, said plainly: no build step, no package manifest, no framework,
+no analytics, no backend, and no external request of any kind. That is not an omission to be
+fixed later — it is the design, and [Why no framework](#why-no-framework) explains the cost it
+buys.
+
+---
+
+## The problem
+
+A recruiter comparing candidates has perhaps forty seconds per portfolio and no way to
+separate a real system from a styled README. The category's answer — a dark grid of cards,
+each with a project name, a gradient and a stack of logos — makes every candidate look
+identical and asks the reader to trust an adjective. "Robust", "scalable", "production-ready"
+cost nothing to type.
+
+> The number that cannot be checked is worth less than no number at all.
+
+## The solution
+
+The page is the artefact its subject produces at sea: an inspection record. Each project is a
+finding with an identifier (`OFF-01`, `ENG-02`), a channel, measured values, a stated status
+and a **declared limit** — what the system does *not* do, in its own words, opened in place.
+Every measurement is one that the linked repository can confirm, and a published colour key
+above the register means no colour on the page carries two meanings.
+
+Scrolling is the inspection descent: the camera drops from an overflight at +40 m, through the
+waterline, to the seabed and the subsea manifold, while a depth gauge reads the camera's real
+height. The station label is derived from the depth, never from the scroll position, so the
+word and the number beside it cannot contradict each other.
+
+## Why it's different
+
+- **Numbers before adjectives.** Table counts, test counts, RBAC permissions, phase numbers —
+  each one sitting next to the repository that holds it.
+- **Declared limits are a feature, not fine print.** Every finding opens to state what it
+  refuses to do. A limit declared is engineering; a limit discovered in operation is an
+  accident.
+- **The colour law is printed on the page.** White is a measured value, amber a declared
+  limit, red the engineering channel, cyan the offshore channel, green in service. Nothing is
+  coloured for decoration.
+- **No cards anywhere.** The register is a table, because a report is a table.
+- **The claims about the site are checkable too.** "Zero external requests" is asserted by
+  `check.mjs` against the built page, not promised in this file.
 
 ## Why no framework
 
-The whole site is three files plus self-hosted font subsets. A build step would add
-a toolchain to maintain for a page that changes a few times a year, and every
-external request (fonts, CDN, analytics) is a third party that can break or track.
-Fonts are subset to latin and latin-ext and served from the repository, so the page
-makes zero requests outside its own origin.
+The whole site is three files plus self-hosted font subsets. A build step would add a
+toolchain to maintain for a page that changes a few times a year, and every external request —
+a CDN, a font host, an analytics tag — is a third party that can break, slow down or track the
+reader. Fonts are subset to latin and latin-ext and served from this repository, so the page
+makes **zero requests outside its own origin**, which the verification pass asserts.
 
-## Running locally
+## Architecture (at a glance)
+
+```text
+index.html    markup; content authored in Portuguese
+style.css     the whole visual system
+app.js        language switch, scan reveal, WebGL scene and the descent
+fonts/        self-hosted woff2 subsets + @font-face declarations
+check.mjs     the verification pass (not served content; delete it and nothing breaks)
+DESIGN.md     the visual system as built
+PRODUCT.md    durable product truth this site must preserve
+```
+
+The 3D scene has no model file: the hull is generated in `app.js` as a loft over the
+transverse stations in `STATIONS_HULL`, so widening the vessel is a change to one table of
+numbers. Portuguese lives in the markup and English in the `EN` object at the top of `app.js`
+— one dictionary, never two copies of the page.
+
+## Quick start
 
 Any static file server works. With Node installed:
 
@@ -49,20 +108,8 @@ npx --yes http-server . -p 4173
 
 Then open <http://127.0.0.1:4173/>.
 
-Opening `index.html` directly from the filesystem also works, except that the
-self-hosted fonts may be blocked by the browser's file:// origin rules.
-
-## Structure
-
-```text
-index.html    markup, content in Portuguese (the English strings live in app.js)
-style.css     the whole visual system
-app.js        language switch, scan reveal, WebGL scene and the descent
-fonts/        self-hosted woff2 subsets + @font-face declarations
-check.mjs     the verification pass (not served content; delete it and nothing breaks)
-DESIGN.md     the visual system as built
-PRODUCT.md    durable product truth this site must preserve
-```
+Opening `index.html` straight from the filesystem also works, except that the self-hosted
+fonts may be blocked by the browser's `file://` origin rules.
 
 ## Verifying
 
@@ -70,51 +117,82 @@ PRODUCT.md    durable product truth this site must preserve
 node check.mjs
 ```
 
-Node 24+ and an installed Chrome, nothing else — it drives the browser over CDP
-using the runtime's own `WebSocket` and `fetch`, so there is still no `npm
-install`. Set `CHROME=/path/to/chrome` if the binary is somewhere unusual.
+Node 24+ and an installed Chrome, nothing else — it drives the browser over CDP using the
+runtime's own `WebSocket` and `fetch`, so there is still no `npm install`. Set
+`CHROME=/path/to/chrome` if the binary is somewhere unusual.
 
-It loads the page at 1440 and 390 px in both languages and asserts the things
-that have actually broken here before: a console error, a horizontal scrollbar,
-a font that silently never loaded, a `data-i18n` key present in the markup but
-missing from `EN`. It then samples ninety frames of a real count-up and fails if
-a measured value ever renders negative or overshoots — and it also checks that
-the *unclamped* formula still would fail, so the test cannot quietly stop
+**61 assertions**, over both viewports and both languages, aimed at the things that have
+actually broken here rather than at a screenshot diff:
+
+| Asserted | Because it broke |
+| --- | --- |
+| Console clean, no failed request | — |
+| No horizontal overflow, page or nav | the mobile nav used to scroll, stranding the focus ring off-screen |
+| The last nav link sits inside the bar | same, and focus does not scroll it back |
+| The display font is really applied | `fonts.css` once repeated the folder in `url()`, so no font ever loaded |
+| Every `data-i18n` key has an English string | the fallback is silent by design, so nothing else would notice |
+| Counters never render negative | `rAF` hands back a frame time that can predate the start, and the readout flashed `−5` |
+
+The counter guard is proved in both directions: it samples ninety frames of a real count-up
+**and** checks that the unclamped formula still would fail, so the test cannot quietly stop
 proving anything.
 
 ## Deploying
 
-Published from this repository, which is the `TheAlphaEngineerCode` user site —
-the name `thealphaengineercode.github.io` is what puts it on the root URL rather
-than under a path. Pages serves the repository root as-is and `.nojekyll` is
-present so Jekyll does not process the files.
+Published from this repository, which is the `TheAlphaEngineerCode` user site — naming it
+`thealphaengineercode.github.io` is what puts it on the root URL rather than under a path.
+Pages serves the repository root as-is, and `.nojekyll` stops Jekyll from processing the
+files.
 
-Pushing to `main` deploys. There is no build step and no workflow: the branch is
-the artefact.
+Pushing to `main` deploys. There is no build step and no workflow: **the branch is the
+artefact.**
 
 ## Editing the content
 
-- **Text** lives in `index.html` in Portuguese. Every translatable node carries a
-  `data-i18n` key; the English string for that key lives in the `EN` object at the
-  top of `app.js`. Adding a key in one place without the other leaves that node in
-  Portuguese in English mode — the fallback is deliberate, never a blank.
-- **A new project** is one `<li class="record">` in the register, following the
-  existing pattern: `record--offshore` or `record--engineering` sets the accent
-  colour, and the ID (`OFF-03`, `ENG-05`) is also the anchor. Its
-  `<p class="record__status">` needs `data-state="ok"` if the work is shipped and
-  in service, or `data-state="wip"` if it is still declared as being built — that
+- **Text** lives in `index.html` in Portuguese. Every translatable node carries a `data-i18n`
+  key whose English string sits in the `EN` object in `app.js`. Adding a key on one side only
+  leaves that node in Portuguese in English mode — the fallback is deliberate, never a blank,
+  and `check.mjs` fails on the mismatch so it cannot go unnoticed.
+- **A new project** is one `<li class="record">` in the register: `record--offshore` or
+  `record--engineering` sets the channel colour, and the ID (`OFF-03`, `ENG-05`) is also the
+  anchor. Its `<p class="record__status">` needs `data-state="ok"` when the work is shipped
+  and in service or `data-state="wip"` while it is still declared as being built — that
   attribute is the only thing driving the green or amber lamp.
-- **A new colour** means a new row in the `.law` key above the register, or it
-  does not go in. The key is on the page precisely so no colour can mean two
-  things; see `DESIGN.md` for the table it has to match.
-- **The 3D scene** is generated in `app.js` from `STATIONS_HULL`, `WATER` and
-  `SEABED`; there is no model file to replace. The hull is a loft over transverse
-  stations, so widening the vessel is a change to one table of numbers.
-- **The depth bands** in the gauge come from `STATIONS`, keyed by metres below the
-  waterline. Change the camera range and the labels follow, because the label is
-  derived from the depth rather than from the scroll position.
+- **A new colour** means a new row in the colour key above the register, or it does not go in.
+  The key is on the page precisely so that no colour can mean two things; `DESIGN.md` holds
+  the table it has to match.
+- **Nothing in the top bar scrolls.** Anything that would overflow it wraps. That rule exists
+  because a scrolling strip left a focusable link outside the clip, and it is asserted.
+- **The depth bands** come from `STATIONS`, keyed by metres below the waterline. Change the
+  camera range and the labels follow, because the label is derived from the depth rather than
+  from the scroll position.
 
-## Licence
+Read `DESIGN.md` before changing anything visual and `PRODUCT.md` before changing anything
+claimed. Neither is decoration: they are why the page is allowed to say what it says.
 
-The code is free to reuse. The content — name, biography, work history, project
-claims and contact details — is not.
+## Roadmap
+
+The site is finished for its purpose; what remains is upkeep rather than construction.
+
+- Point the LinkedIn *About* section at this URL, replacing the dead
+  `thedevoffshore.github.io/profissional`
+- Add each new public system as a finding, with its numbers and its declared limit
+- Decide on a custom domain (currently the `github.io` subdomain)
+- Replace the placeholder avatar with a real photograph
+
+## Contributing
+
+This is a personal site, so pull requests changing its content are not accepted. Bug reports
+are genuinely welcome — if something renders wrong, breaks at a viewport size, misbehaves with
+a keyboard or a screen reader, or a number here disagrees with the repository it points at,
+please open an issue. The last of those is the most serious.
+
+## License
+
+Deliberately split, because the two halves are not the same thing:
+
+- **The code** — markup, stylesheet, script, and the verification pass — is under the **MIT
+  License**, see [LICENSE](./LICENSE). Reuse it, including commercially.
+- **The content** — name, likeness, biography, work history, project claims and contact
+  addresses — is **not licensed for reuse**, and neither are the bundled font files, which
+  carry their own upstream licences in [`fonts/`](./fonts/).
