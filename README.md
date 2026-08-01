@@ -12,7 +12,7 @@ inside the public repository linked beside it. Open it and check — that is wha
 [![Deploy](https://github.com/TheAlphaEngineerCode/thealphaengineercode.github.io/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/TheAlphaEngineerCode/thealphaengineercode.github.io/actions/workflows/pages/pages-build-deployment)
 [![Live](https://img.shields.io/badge/live-thealphaengineercode.github.io-ffb703.svg)](https://thealphaengineercode.github.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Checks](https://img.shields.io/badge/checks-64_passing-3fb950.svg)](#verifying)
+[![Checks](https://img.shields.io/badge/checks-76_passing-3fb950.svg)](#verifying)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-7dd3fc.svg)](#why-no-framework)
 
 </div>
@@ -22,7 +22,7 @@ inside the public repository linked beside it. Open it and check — that is wha
 ## Current state — read this before cloning
 
 **Live at <https://thealphaengineercode.github.io/>.** Complete and deployed: six findings,
-bilingual pt-BR / English from one dictionary, a hand-written WebGL scene, and 64 assertions
+bilingual pt-BR / English from one dictionary, a hand-written WebGL scene, and 76 assertions
 that run against the built page.
 
 **This is a personal site, not a template.** The code is yours to reuse; the content — name,
@@ -119,7 +119,7 @@ Node 24+ and an installed Chrome, nothing else — it drives the browser over CD
 runtime's own `WebSocket` and `fetch`, so there is still no `npm install`. Set
 `CHROME=/path/to/chrome` if the binary is somewhere unusual.
 
-**64 assertions**, over both viewports and both languages, aimed at the things that have
+**76 assertions**, over both viewports and both languages, aimed at the things that have
 actually broken here rather than at a screenshot diff:
 
 | Asserted | Because it broke |
@@ -130,6 +130,7 @@ actually broken here rather than at a screenshot diff:
 | The display font is really applied | `fonts.css` once repeated the folder in `url()`, so no font ever loaded |
 | Every `data-i18n` key has an English string | the fallback is silent by design, so nothing else would notice |
 | The `?v=` stamp matches the assets it versions | Pages caches for ten minutes, and a stale `app.js` against a fresh `index.html` renders half-translated |
+| The tab title and description follow the language switch | they used to be frozen in one language while the page switched under them |
 | Counters never render negative | `rAF` hands back a frame time that can predate the start, and the readout flashed `−5` |
 
 The counter guard is proved in both directions: it samples ninety frames of a real count-up

@@ -173,6 +173,14 @@
     en: 'Software engineer and certified offshore RPAS pilot. Systems that expose the evidence behind the decision — six public repositories, all open to be checked.'
   };
 
+  /* The tab follows the switch, same as the description. The og: tags cannot —
+     a crawler reads the markup once and never clicks anything — so those stay
+     in Portuguese, which is the language this page is authored in. */
+  var TITLE = {
+    pt: 'William Oliveira — Software & IA | Sistemas Offshore',
+    en: 'William Oliveira — Software & AI | Offshore Systems'
+  };
+
   var PT = {}; // captured from the markup, which ships in Portuguese
   var nodes = document.querySelectorAll('[data-i18n]');
   var attrNodes = document.querySelectorAll('[data-i18n-attr]');
@@ -199,6 +207,7 @@
       if (value != null) el.setAttribute(parts[0], value);
     });
     document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
+    document.title = TITLE[lang];
     var desc = document.querySelector('meta[name="description"]');
     if (desc) desc.setAttribute('content', DESC[lang]);
     document.querySelectorAll('.lang button').forEach(function (b) {

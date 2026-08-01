@@ -280,6 +280,9 @@ for (const vp of VIEWPORTS) {
 
       return {
         lang: document.documentElement.lang,
+        title: document.title,
+        description: (document.querySelector('meta[name="description"]') || {}).content,
+        ogTitle: document.querySelector('meta[property="og:title"]').content,
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
         navOverflow: nav.scrollWidth - nav.clientWidth,
@@ -300,6 +303,21 @@ for (const vp of VIEWPORTS) {
 
     console.log(`\n${vp.label} px · ${lang}`);
     note(r.lang === (lang === 'en' ? 'en' : 'pt-BR'), `document language: ${r.lang}`);
+    // The tab, the search result and the page itself have to agree, in whichever
+    // language the reader picked.
+    note(
+      r.title.includes(lang === 'en' ? 'Software & AI' : 'Software & IA'),
+      `the tab follows the switch: ${r.title}`
+    );
+    note(
+      r.description.startsWith(lang === 'en' ? 'Software engineer' : 'Engenheiro'),
+      `the description follows it too (${r.description.slice(0, 28)}…)`
+    );
+    // og: is read once by a crawler that never clicks, so it stays authored.
+    note(
+      r.ogTitle.includes('Software & IA'),
+      `the shared link keeps the authored title: ${r.ogTitle}`
+    );
     note(r.scrollWidth <= r.clientWidth, `no horizontal scroll (${r.scrollWidth} ≤ ${r.clientWidth})`);
     note(r.navOverflow <= 0, `nav fits without scrolling (overflows by ${r.navOverflow}px)`);
     note(r.lastNavLinkInside, 'the last nav link sits inside the bar, so focus cannot strand it');

@@ -70,12 +70,15 @@ telemetry for offshore — and a unified LinkedIn cover already merges them.
   purpose: it is the half of the positioning no neighbouring portfolio can
   truthfully copy, and a line without it was briefly tried and reversed.
 
-  Two things deliberately do **not** match that line, and neither is an oversight
-  to be tidied up. The LinkedIn cover still reads
-  `SOFTWARE ENGINEER · OFFSHORE SYSTEMS`; if the cover is ever redone, that is the
-  line to reconcile. The page `<title>` and `og:title` also keep the older
-  wording, because what a tab and a shared link say is a separate decision from
-  what the page shows, and the user has only settled the latter.
+  The `<title>` and `og:title` were brought into line on 01/08/2026. The title
+  follows the language switch, the same way the meta description already did, so
+  the tab agrees with the page in whichever language the reader picked. The `og:`
+  tags stay in Portuguese: a crawler reads the markup once and never touches the
+  switch, and Portuguese is the language this page is authored in.
+
+  One thing still deliberately does **not** match, and it is not an oversight to
+  be tidied up: the LinkedIn cover reads `SOFTWARE ENGINEER · OFFSHORE SYSTEMS`.
+  If the cover is ever redone, that is the line to reconcile.
 - Principles already published as chips on the cover: `EVIDENCE-DRIVEN`,
   `OPERATIONS-FIRST`.
 - Two account identities that must not be blended into one brand:
