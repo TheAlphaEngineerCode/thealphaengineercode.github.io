@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>William Oliveira — Software Engineer · Offshore Systems</title>
+<meta
+  name="description"
+  content="Engenheiro de software e piloto RPAS offshore certificado. Sistemas que mostram a evidência por trás da decisão — seis repositórios públicos, todos abertos para conferência."
+/>
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#1b0e0b" />
+<link rel="stylesheet" href="fonts/fonts.css" />
+<link rel="stylesheet" href="style.css" />
+<link
+  rel="icon"
+  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23241310'/%3E%3Cpath d='M6 11V6h5M26 11V6h-5M6 21v5h5M26 21v5h-5' fill='none' stroke='%23ffb703' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ff4438'/%3E%3C/svg%3E"
+/>
+<meta property="og:title" content="William Oliveira — Software Engineer · Offshore Systems" />
+<meta
+  property="og:description"
+  content="Antes de escrever sistemas para operações offshore, eu operei nelas. Seis sistemas públicos, CI verde, limites declarados."
+/>
+<meta property="og:type" content="profile" />
+</head>
+<body>
+
+<!--
+  THESIS: This portfolio is the artefact its subject produces — an inspection record, where every
+  claim is numbered, classified and wired to the public repository that proves it. It refuses the
+  category's near-black-plus-neon card grid.
+  OWN-WORLD: Red-oxide primer over steel and gunmetal grounds; safety amber, annotation red and
+  telemetry cyan; stencilled condensed caps (Big Shoulders), Archivo text, Martian Mono for every
+  measured value; corner brackets instead of cards; weld-seam rules; no rounded panels.
+  STORY: A recruiter sees an engineer who operated offshore before writing for it, reads six
+  systems with checkable numbers, and opens a repository or writes.
+  FIRST VIEWPORT: Full-bleed WebGL offshore support vessel under a descending scan, an RPAS flying
+  its orbit over the working deck; stencilled name at lower-left over the plate, positioning line
+  and thesis beneath, two actions on the amber button and the outline pair; three annotation
+  callouts anchored to real 3D points on the vessel. Scrolling flies the inspection pass: the
+  camera descends from the overflight to the seabed, the waterline rises past the reader, and a
+  depth gauge tracks the descent.
+  FORM: Inspection plate — candidate 4 of the grounded list; seed key 828fe8c2.
+  FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the
+  verdict, and DESIGN.md
+-->
+
+<a class="skip" href="#achados" data-i18n="skip">Ir para o registro de achados</a>
+
+<div class="backdrop" aria-hidden="true">
+  <canvas id="rig"></canvas>
+  <div class="backdrop__surface"></div>
+</div>
+
+<p class="visually-hidden" data-i18n="hero.canvasAlt">
+  Ilustração animada de uma embarcação de apoio offshore vista em perspectiva, com um RPAS
+  sobrevoando o convés de trabalho. Rolar a página conduz uma descida de inspeção, do sobrevoo até o
+  leito marinho.
+</p>
+
+<header class="topbar">
+  <a class="topbar__mark" href="#capa">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M5 11V5h6M27 11V5h-6M5 21v6h6M27 21v6h-6" fill="none" stroke="currentColor" stroke-width="2" />
+      <circle cx="16" cy="16" r="3" fill="currentColor" />
+    </svg>
+    <span>W. OLIVEIRA</span>
+  </a>
+
+  <nav class="topbar__nav" aria-label="Seções" data-i18n-attr="aria-label|nav.label">
+    <a href="#achados" data-i18n="nav.findings">Achados</a>
+    <a href="#metodo" data-i18n="nav.method">Método</a>
+    <a href="#registro" data-i18n="nav.log">Registro</a>
+    <a href="#capacidade" data-i18n="nav.capability">Capacidade</a>
+    <a href="#contato" data-i18n="nav.contact">Contato</a>
+  </nav>
+
+  <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label|lang.label">
+    <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+
+  <div class="dive" aria-hidden="true"><i></i></div>
+</header>
+
+<aside class="gauge" aria-hidden="true">
+  <p class="gauge__depth"><b>0</b><i>m</i></p>
+  <div class="gauge__scale"></div>
+  <p class="gauge__station">CONVÉS</p>
+</aside>
+
+<main>
+  <section id="capa" class="hero">
+    <div class="hero__body">
+      <h1 class="hero__name">William<span>Oliveira</span></h1>
+      <p class="hero__role">Software Engineer · Offshore Systems</p>
+      <p class="hero__thesis" data-i18n="hero.thesis">
+        Antes de escrever sistemas para operações offshore, eu operei nelas. É por isso que os meus
+        sistemas mostram a evidência por trás de cada decisão, declaram o próprio limite e deixam a
+        palavra final com quem assina o laudo.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#achados" data-i18n="hero.ctaPrimary">Ver os seis sistemas</a>
+        <a class="btn" href="#contato" data-i18n="hero.ctaSecondary">Falar comigo</a>
+      </div>
+    </div>
+
+    <div class="callouts">
+      <div class="callout" data-anchor="0">
+        <span class="callout__id">A-01</span>
+        <span class="callout__text" data-i18n="callout.1">Piloto RPAS certificado · ANAC · DECEA · SARPAS</span>
+      </div>
+      <div class="callout" data-anchor="1">
+        <span class="callout__id">A-02</span>
+        <span class="callout__text" data-i18n="callout.2">Monitoramento aéreo e IA aplicada ao offshore</span>
+      </div>
+      <div class="callout" data-anchor="2">
+        <span class="callout__id">A-03</span>
+        <span class="callout__text" data-i18n="callout.3">6 sistemas públicos · CI verde</span>
+      </div>
+    </div>
+
+    <dl class="hero__strip">
+      <div>
+        <dt data-i18n="strip.subject">Objeto</dt>
+        <dd data-i18n="strip.subjectV">Engenheiro de Software · Piloto RPAS Offshore</dd>
+      </div>
+      <div>
+        <dt data-i18n="strip.domains">Domínios</dt>
+        <dd data-i18n="strip.domainsV">Engenharia de software · Sistemas offshore</dd>
+      </div>
+      <div>
+        <dt data-i18n="strip.base">Base</dt>
+        <dd>São José dos Campos · SP · BR</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="achados" class="findings" aria-labelledby="achados-h">
+    <div class="section__head">
+      <h2 id="achados-h" data-i18n="findings.h">Registro de achados</h2>
+      <p data-i18n="findings.lede">
+        Seis sistemas públicos, separados por domínio. Todo número desta página está dentro do
+        repositório correspondente — abra e confira, é para isso que eles são públicos.
+      </p>
+    </div>
+
+    <!-- Not decoration: this is how every finding below it is read. -->
+    <ul class="law" aria-label="Legenda de cores" data-i18n-attr="aria-label|law.label">
+      <li data-c="white"><i></i><span data-i18n="law.white">valor medido</span></li>
+      <li data-c="amber"><i></i><span data-i18n="law.amber">limite declarado</span></li>
+      <li data-c="red"><i></i><span data-i18n="law.red">canal engenharia</span></li>
+      <li data-c="cyan"><i></i><span data-i18n="law.cyan">canal offshore</span></li>
+      <li data-c="green"><i></i><span data-i18n="law.green">em serviço</span></li>
+    </ul>
+
+    <ol class="register">
+      <li class="record record--offshore" id="off-01">
+        <div class="record__id"><span>OFF-01</span></div>
+        <div class="record__main">
+          <h3><a href="https://github.com/TheAlphaOffshoreCode/ocean-command" rel="noopener">Ocean Command</a></h3>
+          <p class="record__pitch" data-i18n="rec.oc.pitch">
+            Centro de comando offshore orientado a evidência: posição de frota, ciclo de vida das
+            operações, veredito de janela meteorológica, risco e alertas em uma camada só. Todo
+            veredito mostra o dado meteorológico que o sustenta.
+          </p>
+          <p class="record__stack">Next.js · TypeScript · PostgreSQL · Prisma</p>
+          <details class="record__limits" id="lim-off-01">
+            <summary class="record__toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span data-i18n="rec.limits">Limites declarados</span>
+            </summary>
+            <p data-i18n="rec.oc.limits">
+              Não substitui o meteorologista de bordo nem o comando da embarcação. O veredito é uma
+              recomendação com a evidência anexa; suspender ou seguir continua sendo decisão de quem
+              responde pela operação.
+            </p>
+          </details>
+        </div>
+        <div class="record__meta">
+          <ul class="measures">
+            <li><b data-count="25">25</b><span data-i18n="rec.oc.m1">tabelas</span></li>
+            <li><b data-count="36">36</b><span data-i18n="rec.oc.m2">permissões RBAC</span></li>
+            <li><b data-count="214">214</b><span data-i18n="rec.oc.m3">testes</span></li>
+          </ul>
+          <p class="record__status" data-state="ok" data-i18n="rec.oc.status">Fases 0–5 concluídas · CI verde</p>
+          <a class="record__link" href="https://github.com/TheAlphaOffshoreCode/ocean-command" rel="noopener">
+            <span data-i18n="rec.open">Abrir repositório</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+        </div>
+      </li>
+
+      <li class="record record--engineering" id="eng-01">
+        <div class="record__id"><span>ENG-01</span></div>
+        <div class="record__main">
+          <h3><a href="https://github.com/TheAlphaEngineerCode/proofforge" rel="noopener">ProofForge</a></h3>
+          <p class="record__pitch" data-i18n="rec.pf.pitch">
+            Engenharia de software com mudança verificável: toda alteração carrega um manifesto de
+            prova que pode ser conferido depois, em vez de uma promessa de que os testes passaram.
+          </p>
+          <p class="record__stack">TypeScript · Node · PostgreSQL · Render</p>
+          <details class="record__limits" id="lim-eng-01">
+            <summary class="record__toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span data-i18n="rec.limits">Limites declarados</span>
+            </summary>
+            <p data-i18n="rec.pf.limits">
+              O manifesto prova que os passos declarados rodaram e o que eles produziram. Não prova
+              que a mudança é a certa para o produto — revisão humana continua obrigatória.
+            </p>
+          </details>
+        </div>
+        <div class="record__meta">
+          <ul class="measures">
+            <li><b>0–8a</b><span data-i18n="rec.pf.m1">fases entregues</span></li>
+            <li><b>Apache 2.0</b><span data-i18n="rec.license">licença</span></li>
+            <li><b>Render</b><span data-i18n="rec.pf.m3">no ar</span></li>
+          </ul>
+          <p class="record__status" data-state="ok" data-i18n="rec.pf.status">Observabilidade incluída · CI verde</p>
+          <a class="record__link" href="https://github.com/TheAlphaEngineerCode/proofforge" rel="noopener">
+            <span data-i18n="rec.open">Abrir repositório</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+        </div>
+      </li>
+
+      <li class="record record--offshore" id="off-02">
+        <div class="record__id"><span>OFF-02</span></div>
+        <div class="record__main">
+          <h3>
+            <a href="https://github.com/TheAlphaOffshoreCode/marine-structural-inspector" rel="noopener">
+              Marine Structural Inspector
+            </a>
+          </h3>
+          <p class="record__pitch" data-i18n="rec.msi.pitch">
+            Triagem de inspeção estrutural a partir de imagem de drone e ROV. O modelo classifica o
+            defeito e aponta onde ele está; medida nenhuma sai dele. Quem mede é o inspetor que
+            assina o laudo.
+          </p>
+          <p class="record__stack">Python · FastAPI · SQLite · Claude vision</p>
+          <details class="record__limits" id="lim-off-02">
+            <summary class="record__toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span data-i18n="rec.limits">Limites declarados</span>
+            </summary>
+            <p data-i18n="rec.msi.limits">
+              Não mede espessura, profundidade, extensão nem perda de material — a medição é do
+              inspetor. E não há autenticação em nenhum endpoint: decisão consciente, registrada no
+              README, inclusive nos dois que gastam chamada de API.
+            </p>
+          </details>
+        </div>
+        <div class="record__meta">
+          <ul class="measures">
+            <li><b data-count="20">20</b><span data-i18n="rec.msi.m1">testes</span></li>
+            <li><b>MIT</b><span data-i18n="rec.license">licença</span></li>
+            <li><b>PDF</b><span data-i18n="rec.msi.m3">laudo anotado</span></li>
+          </ul>
+          <p class="record__status" data-state="ok" data-i18n="rec.msi.status">Fase 1 auditada · classifica, nunca mede</p>
+          <a
+            class="record__link"
+            href="https://github.com/TheAlphaOffshoreCode/marine-structural-inspector"
+            rel="noopener"
+          >
+            <span data-i18n="rec.open">Abrir repositório</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+        </div>
+      </li>
+
+      <li class="record record--engineering" id="eng-02">
+        <div class="record__id"><span>ENG-02</span></div>
+        <div class="record__main">
+          <h3><a href="https://github.com/TheAlphaEngineerCode/alpha-graph-code" rel="noopener">Alpha Graph Code</a></h3>
+          <p class="record__pitch" data-i18n="rec.agc.pitch">
+            Um compilador de workflows de IA com IDE visual. A representação intermediária é o
+            produto; o runtime continua sendo seu. Local-first, sem prender ninguém a uma plataforma.
+          </p>
+          <p class="record__stack">TypeScript · compilador · IDE visual</p>
+          <details class="record__limits" id="lim-eng-02">
+            <summary class="record__toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span data-i18n="rec.limits">Limites declarados</span>
+            </summary>
+            <p data-i18n="rec.agc.limits">
+              A IR é o produto, e só ela. O compilador não executa o workflow por você nem hospeda
+              runtime; a execução fica no seu ambiente, com as suas chaves.
+            </p>
+          </details>
+        </div>
+        <div class="record__meta">
+          <ul class="measures">
+            <li><b data-count="278">278</b><span data-i18n="rec.agc.m1">testes no pacote implementado</span></li>
+            <li><b>Apache 2.0</b><span data-i18n="rec.license">licença</span></li>
+            <li><b>AGX-Expr</b><span data-i18n="rec.agc.m3">linguagem de expressão</span></li>
+          </ul>
+          <p class="record__status" data-state="wip" data-i18n="rec.agc.status">Fases 0–1 de 9 · especificação normativa</p>
+          <a class="record__link" href="https://github.com/TheAlphaEngineerCode/alpha-graph-code" rel="noopener">
+            <span data-i18n="rec.open">Abrir repositório</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+        </div>
+      </li>
+
+      <li class="record record--engineering" id="eng-03">
+        <div class="record__id"><span>ENG-03</span></div>
+        <div class="record__main">
+          <h3><a href="https://github.com/TheAlphaEngineerCode/accessforge" rel="noopener">AccessForge</a></h3>
+          <p class="record__pitch" data-i18n="rec.af.pitch">
+            Acessibilidade testada por jornada, e não por página isolada: verifica se uma pessoa real
+            conclui um fluxo real usando teclado, foco e leitor de tela.
+          </p>
+          <p class="record__stack">TypeScript · Fastify · Playwright</p>
+          <details class="record__limits" id="lim-eng-03">
+            <summary class="record__toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span data-i18n="rec.limits">Limites declarados</span>
+            </summary>
+            <p data-i18n="rec.af.limits">
+              Fases 0–1 de 13. A execução em navegador com jornadas reais entra na Fase 2 — o que
+              existe hoje é a fundação: API, modelo de dados, autenticação, multi-tenant e CI.
+            </p>
+          </details>
+        </div>
+        <div class="record__meta">
+          <ul class="measures">
+            <li><b data-count="48">48</b><span data-i18n="rec.af.m1">testes</span></li>
+            <li><b>CI + CodeQL</b><span data-i18n="rec.af.m2">verdes</span></li>
+            <li><b>0–1 / 13</b><span data-i18n="rec.af.m3">fases</span></li>
+          </ul>
+          <p class="record__status" data-state="wip" data-i18n="rec.af.status">Em construção, e o README diz até onde vai</p>
+          <a class="record__link" href="https://github.com/TheAlphaEngineerCode/accessforge" rel="noopener">
+            <span data-i18n="rec.open">Abrir repositório</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+        </div>
+      </li>
+
+      <li class="record record--engineering" id="eng-04">
+        <div class="record__id"><span>ENG-04</span></div>
+        <div class="record__main">
+          <h3><a href="https://github.com/TheAlphaEngineerCode/the-alpha-cloud" rel="noopener">The Alpha Cloud</a></h3>
+          <p class="record__pitch" data-i18n="rec.tac.pitch">
+            Control plane de infraestrutura: cloud, containers, Kubernetes e on-premise observados e
+            operados em uma camada só, com autenticação, isolamento por tenant, RBAC e auditoria.
+          </p>
+          <p class="record__stack">TypeScript · Kubernetes · multi-tenant</p>
+          <details class="record__limits" id="lim-eng-04">
+            <summary class="record__toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+              <span data-i18n="rec.limits">Limites declarados</span>
+            </summary>
+            <p data-i18n="rec.tac.limits">
+              Control plane, não provedor: opera e observa a infraestrutura que já existe, não a
+              substitui. A licença ainda é reportada como NOASSERTION pela API do GitHub.
+            </p>
+          </details>
+        </div>
+        <div class="record__meta">
+          <ul class="measures">
+            <li><b>RBAC</b><span data-i18n="rec.tac.m1">papéis e permissões</span></li>
+            <li><b>Tenant</b><span data-i18n="rec.tac.m2">isolamento</span></li>
+            <li><b>Audit</b><span data-i18n="rec.tac.m3">trilha de auditoria</span></li>
+          </ul>
+          <p class="record__status" data-state="wip" data-i18n="rec.tac.status">Open source · em desenvolvimento</p>
+          <a class="record__link" href="https://github.com/TheAlphaEngineerCode/the-alpha-cloud" rel="noopener">
+            <span data-i18n="rec.open">Abrir repositório</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="metodo" class="method" aria-labelledby="metodo-h">
+    <div class="section__head">
+      <h2 id="metodo-h" data-i18n="method.h">Critérios de aceitação</h2>
+      <p data-i18n="method.lede">
+        Três regras que valem para tudo que eu entrego. Elas não são estilo: são o motivo de um
+        sistema ser aceito a bordo ou devolvido.
+      </p>
+    </div>
+
+    <div class="criteria">
+      <article class="criterion">
+        <h3 data-i18n="method.1.h">A evidência acompanha o veredito</h3>
+        <p data-i18n="method.1.p">
+          Nenhuma tela diz apenas "seguro" ou "reprovado". O dado que produziu aquele resultado fica
+          visível ao lado dele, com hora e origem. Quem discorda tem por onde discordar.
+        </p>
+      </article>
+      <article class="criterion">
+        <h3 data-i18n="method.2.h">O sistema declara o próprio limite</h3>
+        <p data-i18n="method.2.p">
+          O que o sistema não faz está escrito no README, não escondido na demonstração. Limite
+          declarado é engenharia; limite descoberto em operação é acidente.
+        </p>
+      </article>
+      <article class="criterion">
+        <h3 data-i18n="method.3.h">A autoridade final é de quem assina</h3>
+        <p data-i18n="method.3.p">
+          O modelo classifica, ordena e chama atenção. Quem decide, mede e responde pelo laudo é a
+          pessoa — e a interface é construída para deixar isso claro, não para dissolver a
+          responsabilidade.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section id="registro" class="log" aria-labelledby="registro-h">
+    <div class="section__head">
+      <h2 id="registro-h" data-i18n="log.h">Registro de bordo</h2>
+      <p data-i18n="log.lede">Onde a experiência de convés e a de código se sobrepõem no tempo.</p>
+    </div>
+
+    <ol class="entries">
+      <li class="entry">
+        <p class="entry__when"><time datetime="2025-08">2025-08</time> → <span data-i18n="log.now">hoje</span></p>
+        <div class="entry__what">
+          <h3 data-i18n="log.1.h">Piloto RPAS Offshore</h3>
+          <p data-i18n="log.1.p">
+            Operação de RPAS (M30T e M350 RTK) embarcado em OSRVs nas Bacias de Campos e Santos:
+            inspeções técnicas, mapeamento, levantamentos visuais e apoio a operações de segurança e
+            monitoramento.
+          </p>
+        </div>
+      </li>
+      <li class="entry">
+        <p class="entry__when"><time datetime="2025-05">2025-05</time> → <time datetime="2025-08">2025-08</time></p>
+        <div class="entry__what">
+          <h3 data-i18n="log.2.h">Técnico de Serviço Continuado N3</h3>
+          <p data-i18n="log.2.p">
+            Montagem, instalação e operação de sistemas em campo, em ambientes onshore e offshore.
+          </p>
+        </div>
+      </li>
+      <li class="entry">
+        <p class="entry__when"><time datetime="2024-11">2024-11</time> → <time datetime="2025-05">2025-05</time></p>
+        <div class="entry__what">
+          <h3 data-i18n="log.3.h">Operador de Sistemas de IA N2</h3>
+          <p data-i18n="log.3.p">
+            Operação e monitoramento de sistemas de IA para detecção e análise em ambiente offshore,
+            com análise dos dados operacionais para sustentar a precisão das detecções.
+          </p>
+        </div>
+      </li>
+      <li class="entry">
+        <p class="entry__when"><time datetime="2024-01">2024-01</time> → <span data-i18n="log.now">hoje</span></p>
+        <div class="entry__what">
+          <h3 data-i18n="log.4.h">Desenvolvedor · TheAlphaEngineerCode</h3>
+          <p data-i18n="log.4.p">
+            Desenvolvimento independente de produtos completos, do backend ao deploy — os sistemas
+            listados acima.
+          </p>
+        </div>
+      </li>
+      <li class="entry">
+        <p class="entry__when"><time datetime="2021">2021</time> → <time datetime="2025">2025</time></p>
+        <div class="entry__what">
+          <h3 data-i18n="log.5.h">Tecnólogo em Análise e Desenvolvimento de Sistemas · Estácio</h3>
+          <p data-i18n="log.5.p">Formação concluída.</p>
+        </div>
+      </li>
+    </ol>
+
+    <p class="certs">
+      <span class="certs__label" data-i18n="log.certs">Habilitações</span>
+      <span>ANAC</span><span>DECEA</span><span>SARPAS</span><span>NR-34</span><span>NR-37</span>
+    </p>
+  </section>
+
+  <section id="capacidade" class="capability" aria-labelledby="capacidade-h">
+    <div class="section__head">
+      <h2 id="capacidade-h" data-i18n="cap.h">Capacidade instalada</h2>
+      <p data-i18n="cap.lede">
+        O que está em uso nos repositórios acima, e não uma lista do que já vi na frente.
+      </p>
+    </div>
+
+    <div class="stack">
+      <section>
+        <h3 data-i18n="cap.1.h">Backend e APIs</h3>
+        <p>Python · FastAPI · TypeScript · Node · Fastify · Next.js</p>
+      </section>
+      <section>
+        <h3 data-i18n="cap.2.h">Dados</h3>
+        <p>PostgreSQL · PostGIS · SQLite · Prisma · Redis</p>
+      </section>
+      <section>
+        <h3 data-i18n="cap.3.h">Plataforma e DevSecOps</h3>
+        <p data-i18n="cap.3.p">
+          Docker · GitHub Actions · checks obrigatórios · secret scanning · CodeQL · proteção de
+          branch
+        </p>
+      </section>
+      <section>
+        <h3 data-i18n="cap.4.h">IA e visão computacional</h3>
+        <p data-i18n="cap.4.p">Detecção e classificação em imagem · limites de uso explícitos · Claude vision</p>
+      </section>
+      <section>
+        <h3 data-i18n="cap.5.h">Operações marítimas</h3>
+        <p data-i18n="cap.5.p">
+          RPAS embarcado · conformidade regulatória · janela meteorológica · inspeção estrutural
+        </p>
+      </section>
+    </div>
+  </section>
+
+  <section id="contato" class="sign" aria-labelledby="contato-h">
+    <div class="section__head">
+      <h2 id="contato-h" data-i18n="sign.h">Assinatura</h2>
+      <p data-i18n="sign.lede">
+        Dois domínios, uma pessoa. Escolha o canal pelo assunto — os dois chegam em mim.
+      </p>
+    </div>
+
+    <div class="signatures">
+      <article class="signature signature--engineering">
+        <h3 data-i18n="sign.eng.h">Engenharia de software</h3>
+        <p data-i18n="sign.eng.p">Backend, plataforma, DevSecOps e ferramentas de desenvolvimento.</p>
+        <ul>
+          <li>
+            <a href="https://github.com/TheAlphaEngineerCode" rel="noopener">github.com/TheAlphaEngineerCode</a>
+          </li>
+          <li><a href="mailto:the.engineer.code@gmail.com">the.engineer.code@gmail.com</a></li>
+        </ul>
+      </article>
+
+      <article class="signature signature--offshore">
+        <h3 data-i18n="sign.off.h">Sistemas offshore</h3>
+        <p data-i18n="sign.off.p">Operações marítimas, RPAS, inspeção e inteligência operacional.</p>
+        <ul>
+          <li>
+            <a href="https://github.com/TheAlphaOffshoreCode" rel="noopener">github.com/TheAlphaOffshoreCode</a>
+          </li>
+          <li><a href="mailto:the.offshore.code@gmail.com">the.offshore.code@gmail.com</a></li>
+        </ul>
+      </article>
+    </div>
+
+    <a class="btn btn--primary btn--wide" href="https://www.linkedin.com/in/thealphacode/" rel="noopener">
+      <span data-i18n="sign.linkedin">Perfil no LinkedIn</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+    </a>
+
+    <blockquote class="stamp">
+      <p data-i18n="sign.stamp">Prefiro que você abra o código a acreditar na minha descrição dele.</p>
+    </blockquote>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>William Oliveira · São José dos Campos · SP · Brasil</p>
+  <p data-i18n="foot.note">Todo o código citado aqui é público e pode ser aberto</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

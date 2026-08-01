@@ -1,0 +1,903 @@
+/* William Oliveira — portfolio.
+   Language, the scan reveal, and the dive: one fixed WebGL scene that the page
+   scroll flies from the topside down to the mudline. */
+
+(function () {
+  'use strict';
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------------ */
+  /* 1. Language                                                         */
+  /* ------------------------------------------------------------------ */
+
+  var EN = {
+    skip: 'Skip to the findings register',
+    'nav.label': 'Sections',
+    'nav.findings': 'Findings',
+    'nav.method': 'Method',
+    'nav.log': 'Log',
+    'nav.capability': 'Capability',
+    'nav.contact': 'Contact',
+    'lang.label': 'Language',
+
+    'hero.canvasAlt':
+      'Animated illustration of an offshore support vessel seen in perspective, with an RPAS flying over the working deck. Scrolling the page flies an inspection descent, from the overflight down to the seabed.',
+    'hero.thesis':
+      'Before I wrote systems for offshore operations, I worked in them. That is why my systems expose the evidence behind every decision, declare their own limits, and leave the final word with the person who signs the report.',
+    'hero.ctaPrimary': 'See the six systems',
+    'hero.ctaSecondary': 'Get in touch',
+
+    'callout.1': 'Certified RPAS pilot · ANAC · DECEA · SARPAS',
+    'callout.2': 'Aerial monitoring and AI applied to offshore',
+    'callout.3': '6 public systems · green CI',
+
+    'strip.subject': 'Subject',
+    'strip.subjectV': 'Software Engineer · Offshore RPAS Pilot',
+    'strip.domains': 'Domains',
+    'strip.domainsV': 'Software engineering · offshore systems',
+    'strip.base': 'Based in',
+
+    'findings.h': 'Findings register',
+    'findings.lede':
+      'Six public systems, split by domain. Every number on this page lives inside the matching repository — open it and check, that is what public is for.',
+    'law.label': 'Colour key',
+    'law.white': 'measured value',
+    'law.amber': 'declared limit',
+    'law.red': 'engineering channel',
+    'law.cyan': 'offshore channel',
+    'law.green': 'in service',
+    'rec.open': 'Open repository',
+    'rec.license': 'licence',
+    'rec.limits': 'Declared limits',
+
+    'rec.oc.pitch':
+      'Evidence-driven offshore command centre: fleet position, operational lifecycle, weather-window verdict, risk and alerts in a single layer. Every verdict shows the weather data behind it.',
+    'rec.oc.m1': 'tables',
+    'rec.oc.m2': 'RBAC permissions',
+    'rec.oc.m3': 'tests',
+    'rec.oc.status': 'Phases 0–5 complete · green CI',
+    'rec.oc.limits':
+      'It replaces neither the onboard meteorologist nor the vessel command. The verdict is a recommendation with its evidence attached; holding or sailing stays the call of whoever answers for the operation.',
+
+    'rec.pf.pitch':
+      'Software engineering with verifiable change: every alteration carries a proof-manifest that can be checked afterwards, instead of a promise that the tests passed.',
+    'rec.pf.m1': 'phases shipped',
+    'rec.pf.m3': 'live',
+    'rec.pf.status': 'Observability included · green CI',
+    'rec.pf.limits':
+      'The manifest proves the declared steps ran and what they produced. It does not prove the change is the right one for the product — human review stays mandatory.',
+
+    'rec.msi.pitch':
+      'Structural inspection triage from drone and ROV imagery. The model classifies the defect and points at where it is; no measurement ever leaves it. Measuring belongs to the inspector who signs the report.',
+    'rec.msi.m1': 'tests',
+    'rec.msi.m3': 'annotated report',
+    'rec.msi.status': 'Phase 1 audited · classifies, never measures',
+    'rec.msi.limits':
+      'It measures no thickness, depth, extent or material loss — measuring is the inspector’s job. And there is no authentication on any endpoint: a deliberate decision, stated in the README, including on the two that spend API calls.',
+
+    'rec.agc.pitch':
+      'A compiler for AI workflows with a visual IDE. The intermediate representation is the product; the runtime stays yours. Local-first, nobody locked to a platform.',
+    'rec.agc.m1': 'tests in the implemented package',
+    'rec.agc.m3': 'expression language',
+    'rec.agc.status': 'Phases 0–1 of 9 · normative specification',
+    'rec.agc.limits':
+      'The IR is the product, and only the IR. The compiler neither runs your workflow nor hosts a runtime; execution stays in your environment, with your keys.',
+
+    'rec.af.pitch':
+      'Accessibility tested by journey rather than by isolated page: it verifies that a real person completes a real flow using keyboard, focus and screen reader.',
+    'rec.af.m1': 'tests',
+    'rec.af.m2': 'green',
+    'rec.af.m3': 'phases',
+    'rec.af.status': 'Under construction, and the README says how far it goes',
+    'rec.af.limits':
+      'Phases 0–1 of 13. Browser execution against real journeys lands in Phase 2 — what exists today is the foundation: API, data model, authentication, multi-tenancy and CI.',
+
+    'rec.tac.pitch':
+      'Infrastructure control plane: cloud, containers, Kubernetes and on-premise observed and operated in one layer, with authentication, tenant isolation, RBAC and audit.',
+    'rec.tac.m1': 'roles and permissions',
+    'rec.tac.m2': 'isolation',
+    'rec.tac.m3': 'audit trail',
+    'rec.tac.status': 'Open source · in development',
+    'rec.tac.limits':
+      'A control plane, not a provider: it operates and observes the infrastructure you already have, it does not replace it. GitHub still reports the licence as NOASSERTION.',
+
+    'method.h': 'Acceptance criteria',
+    'method.lede':
+      'Three rules that hold for everything I ship. They are not style: they are why a system is accepted on board or sent back.',
+    'method.1.h': 'The evidence travels with the verdict',
+    'method.1.p':
+      'No screen just says "safe" or "rejected". The data that produced the result stays visible next to it, with time and origin. Anyone who disagrees has something to disagree with.',
+    'method.2.h': 'The system declares its own limit',
+    'method.2.p':
+      'What the system does not do is written in the README, not hidden behind the demo. A declared limit is engineering; a limit discovered in operation is an accident.',
+    'method.3.h': 'Final authority belongs to the signatory',
+    'method.3.p':
+      'The model classifies, ranks and draws attention. The person decides, measures and answers for the report — and the interface is built to make that clear, not to dissolve responsibility.',
+
+    'log.h': "Ship's log",
+    'log.lede': 'Where deck experience and code experience overlap in time.',
+    'log.now': 'present',
+    'log.1.h': 'Offshore RPAS Pilot',
+    'log.1.p':
+      'Shipboard RPAS operation (M30T and M350 RTK) aboard OSRVs in the Campos and Santos basins: technical inspections, mapping, visual surveys and support to safety and monitoring operations.',
+    'log.2.h': 'Continuous Service Technician N3',
+    'log.2.p': 'Assembly, installation and field operation of systems, onshore and offshore.',
+    'log.3.h': 'AI Systems Operator N2',
+    'log.3.p':
+      'Operation and monitoring of AI systems for detection and analysis in the offshore environment, with analysis of operational data to sustain detection accuracy.',
+    'log.4.h': 'Developer · TheAlphaEngineerCode',
+    'log.4.p':
+      'Independent development of complete products, from backend to deploy — the systems listed above.',
+    'log.5.h': 'Technologist in Systems Analysis and Development · Estácio',
+    'log.5.p': 'Completed.',
+    'log.certs': 'Ratings',
+
+    'cap.h': 'Installed capability',
+    'cap.lede': 'What is in use in the repositories above, not a list of everything I have seen.',
+    'cap.1.h': 'Backend and APIs',
+    'cap.2.h': 'Data',
+    'cap.3.h': 'Platform and DevSecOps',
+    'cap.3.p': 'Docker · GitHub Actions · required checks · secret scanning · CodeQL · branch protection',
+    'cap.4.h': 'AI and computer vision',
+    'cap.4.p': 'Detection and classification in imagery · explicit boundaries of use · Claude vision',
+    'cap.5.h': 'Maritime operations',
+    'cap.5.p': 'Shipboard RPAS · regulatory compliance · weather windows · structural inspection',
+
+    'sign.h': 'Signature',
+    'sign.lede': 'Two domains, one person. Pick the channel by subject — both reach me.',
+    'sign.eng.h': 'Software engineering',
+    'sign.eng.p': 'Backend, platform, DevSecOps and developer tooling.',
+    'sign.off.h': 'Offshore systems',
+    'sign.off.p': 'Maritime operations, RPAS, inspection and operational intelligence.',
+    'sign.linkedin': 'LinkedIn profile',
+    'sign.stamp': "I'd rather you read the code than trust my description of it.",
+
+    'foot.note': 'Every piece of code named here is public and can be opened'
+  };
+
+  /* Stations for the depth gauge, keyed by where the camera actually is.
+     Reading them off the scroll position instead would let the label disagree
+     with the number right next to it. */
+  var STATIONS = [
+    { until: -26, pt: 'Sobrevoo', en: 'Overflight' },
+    { until: -8, pt: 'Convés', en: 'Deck' },
+    { until: 3, pt: "Linha d'água", en: 'Waterline' },
+    { until: 16, pt: 'Zona submersa', en: 'Submerged' },
+    { until: Infinity, pt: 'Leito marinho', en: 'Seabed' }
+  ];
+
+  var DESC = {
+    pt: 'Engenheiro de software e piloto RPAS offshore certificado. Sistemas que mostram a evidência por trás da decisão — seis repositórios públicos, todos abertos para conferência.',
+    en: 'Software engineer and certified offshore RPAS pilot. Systems that expose the evidence behind the decision — six public repositories, all open to be checked.'
+  };
+
+  var PT = {}; // captured from the markup, which ships in Portuguese
+  var nodes = document.querySelectorAll('[data-i18n]');
+  var attrNodes = document.querySelectorAll('[data-i18n-attr]');
+  var lang = 'pt';
+
+  nodes.forEach(function (el) {
+    PT[el.dataset.i18n] = el.innerHTML;
+  });
+  attrNodes.forEach(function (el) {
+    var parts = el.dataset.i18nAttr.split('|');
+    PT[parts[1]] = el.getAttribute(parts[0]);
+  });
+
+  function setLang(next) {
+    lang = next === 'en' ? 'en' : 'pt';
+    var dict = lang === 'en' ? EN : PT;
+    nodes.forEach(function (el) {
+      var value = dict[el.dataset.i18n];
+      if (value != null) el.innerHTML = value;
+    });
+    attrNodes.forEach(function (el) {
+      var parts = el.dataset.i18nAttr.split('|');
+      var value = dict[parts[1]];
+      if (value != null) el.setAttribute(parts[0], value);
+    });
+    document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', DESC[lang]);
+    document.querySelectorAll('.lang button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    });
+    try {
+      localStorage.setItem('wo-lang', lang);
+    } catch (e) {
+      /* private mode: the choice simply does not persist */
+    }
+  }
+
+  var stored = null;
+  try {
+    stored = localStorage.getItem('wo-lang');
+  } catch (e) {
+    stored = null;
+  }
+  setLang(stored === 'en' || stored === 'pt' ? stored : /^pt\b/i.test(navigator.language || '') ? 'pt' : 'en');
+
+  document.querySelectorAll('.lang button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setLang(b.dataset.lang);
+    });
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* 2. The scan reveal, and the instruments settling                     */
+  /* ------------------------------------------------------------------ */
+
+  function countUp(el) {
+    var to = Number(el.dataset.count);
+    if (!to) return;
+    var start = performance.now();
+    (function step(now) {
+      /* rAF hands back the frame's start time, which can predate the timestamp
+         taken above — without the lower clamp the first frame or two render a
+         negative, and a measured value that flashes −5 undoes the whole page. */
+      var k = Math.min(Math.max((now - start) / 900, 0), 1);
+      el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(step);
+    })(start);
+  }
+
+  var revealed = document.querySelectorAll(
+    '.section__head, .record, .criterion, .entry, .stack > section, .signature, .stamp, .certs, .btn--wide'
+  );
+
+  if (!reduced && 'IntersectionObserver' in window) {
+    revealed.forEach(function (el) {
+      el.classList.add('scan');
+    });
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry, i) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          setTimeout(function () {
+            el.classList.add('is-scanned');
+            el.querySelectorAll('[data-count]').forEach(countUp);
+          }, i * 70);
+          io.unobserve(el);
+        });
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.12 }
+    );
+    revealed.forEach(function (el) {
+      io.observe(el);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 3. The dive                                                          */
+  /* ------------------------------------------------------------------ */
+
+  var canvas = document.getElementById('rig');
+  var gl =
+    canvas &&
+    (canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }) ||
+      canvas.getContext('experimental-webgl', { antialias: true, alpha: true }));
+
+  var gauge = document.querySelector('.gauge');
+  var gaugeDepth = document.querySelector('.gauge__depth b');
+  var gaugeScale = document.querySelector('.gauge__scale');
+  var gaugeStation = document.querySelector('.gauge__station');
+  var calloutsBox = document.querySelector('.callouts');
+
+  if (!gl) {
+    if (canvas) canvas.style.display = 'none';
+    return; // the CSS grounds carry the page on their own
+  }
+
+  /* --- geometry ----------------------------------------------------- */
+
+  var WATER = 3.55;
+  var SEABED = -4.2;
+  var METRES_PER_UNIT = 4.2;
+
+  var DECK = WATER + 0.95;
+  var KEEL = WATER - 1.25;
+  var CHINE = WATER - 0.15;
+
+  var pos = [];
+  var kind = [];
+
+  function line(a, b, k) {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+    kind.push(k, k);
+  }
+
+  function poly(points, k) {
+    for (var n = 0; n < points.length - 1; n++) line(points[n], points[n + 1], k);
+  }
+
+  /* An offshore support vessel: bridge forward, long open working deck aft.
+     Stations run from the transom to the bow, each carrying its own beam,
+     keel rise and sheer — which is what makes a wireframe read as a hull. */
+  var STATIONS_HULL = [
+    { x: -7.0, b: 1.55, k: KEEL + 0.35, d: DECK },
+    { x: -5.2, b: 1.72, k: KEEL, d: DECK },
+    { x: -2.6, b: 1.76, k: KEEL, d: DECK },
+    { x: 0.4, b: 1.76, k: KEEL, d: DECK },
+    { x: 3.0, b: 1.68, k: KEEL, d: DECK + 0.12 },
+    { x: 5.0, b: 1.4, k: KEEL + 0.22, d: DECK + 0.34 },
+    { x: 6.4, b: 0.92, k: KEEL + 0.6, d: DECK + 0.62 },
+    { x: 7.5, b: 0.26, k: KEEL + 1.02, d: DECK + 0.95 }
+  ];
+
+  function rib(s) {
+    return [
+      [s.x, s.d, s.b],
+      [s.x, CHINE, s.b * 0.97],
+      [s.x, s.k, s.b * 0.44],
+      [s.x, s.k, -s.b * 0.44],
+      [s.x, CHINE, -s.b * 0.97],
+      [s.x, s.d, -s.b]
+    ];
+  }
+
+  var i, j, g;
+  var ribs = STATIONS_HULL.map(rib);
+
+  for (i = 0; i < ribs.length; i++) poly(ribs[i], 0);
+  for (i = 0; i < ribs.length - 1; i++) {
+    for (j = 0; j < 6; j++) line(ribs[i][j], ribs[i + 1][j], 0);
+  }
+  poly([ribs[0][0], ribs[0][5]], 0); // transom plate
+
+  // Working deck: cross beams aft of the superstructure, and its cargo rails.
+  for (g = -6.4; g <= 1.7; g += 1.35) {
+    var w = 1.76 - Math.max(0, (g - 0.4) / 2.6) * 0.08;
+    line([g, DECK, w], [g, DECK, -w], 0);
+  }
+  line([-6.6, DECK + 0.42, 1.7], [1.9, DECK + 0.42, 1.7], 0);
+  line([-6.6, DECK + 0.42, -1.7], [1.9, DECK + 0.42, -1.7], 0);
+
+  // Superstructure and wheelhouse, forward.
+  function box(x0, x1, y0, y1, hz, k) {
+    var c = [
+      [x0, y0, hz],
+      [x1, y0, hz],
+      [x1, y0, -hz],
+      [x0, y0, -hz]
+    ];
+    for (var n = 0; n < 4; n++) {
+      var a = c[n];
+      var b = c[(n + 1) % 4];
+      line(a, b, k);
+      line([a[0], y1, a[2]], [b[0], y1, b[2]], k);
+      line(a, [a[0], y1, a[2]], k);
+    }
+  }
+
+  box(2.2, 5.6, DECK, DECK + 2.4, 1.3, 2);
+  box(3.0, 5.3, DECK + 2.4, DECK + 3.25, 1.12, 2);
+  // window band round the wheelhouse
+  line([3.0, DECK + 2.95, 1.12], [5.3, DECK + 2.95, 1.12], 2);
+  line([3.0, DECK + 2.95, -1.12], [5.3, DECK + 2.95, -1.12], 2);
+  line([5.3, DECK + 2.95, 1.12], [5.3, DECK + 2.95, -1.12], 2);
+  // deck levels on the accommodation block
+  line([2.2, DECK + 1.2, 1.3], [5.6, DECK + 1.2, 1.3], 2);
+  line([2.2, DECK + 1.2, -1.3], [5.6, DECK + 1.2, -1.3], 2);
+
+  // Mast with two yardarms.
+  var MAST = [3.7, DECK + 5.15, 0];
+  line([3.7, DECK + 3.25, 0], MAST, 2);
+  line([3.7, DECK + 4.45, -0.85], [3.7, DECK + 4.45, 0.85], 2);
+  line([3.7, DECK + 4.9, -0.5], [3.7, DECK + 4.9, 0.5], 2);
+
+  // Deck crane: pedestal, boom over the working deck, hoist line.
+  var BOOM = [-3.6, DECK + 2.75, 0.5];
+  line([1.5, DECK, 0.95], [1.5, DECK + 1.7, 0.95], 2);
+  line([1.5, DECK + 1.7, 0.95], BOOM, 2);
+  line([1.5, DECK + 1.15, 0.95], BOOM, 2);
+  line(BOOM, [-3.6, DECK + 0.2, 0.5], 2);
+
+  // Stern A-frame, over the transom.
+  var AFRAME = [-6.2, DECK + 2.45, 0];
+  line([-6.7, DECK, 1.5], [-6.2, DECK + 2.45, 1.0], 2);
+  line([-6.7, DECK, -1.5], [-6.2, DECK + 2.45, -1.0], 2);
+  line([-6.2, DECK + 2.45, 1.0], [-6.2, DECK + 2.45, -1.0], 2);
+
+  // Sea surface.
+  var EXT = 13;
+  for (g = -EXT; g <= EXT + 0.01; g += 2.6) {
+    line([g, WATER, -EXT], [g, WATER, EXT], 1);
+    line([-EXT, WATER, g], [EXT, WATER, g], 1);
+  }
+
+  // Seabed, denser than the surface so the bottom of the descent has a floor.
+  var BED = 17;
+  for (g = -BED; g <= BED + 0.01; g += 2.2) {
+    line([g, SEABED, -BED], [g, SEABED, BED], 3);
+    line([-BED, SEABED, g], [BED, SEABED, g], 3);
+  }
+
+  // Subsea manifold under the stern, and the pipeline running off it.
+  var MAN = [-2.2, SEABED + 0.9, 0];
+  box(-3.0, -1.4, SEABED, SEABED + 0.9, 0.8, 3);
+  line([-3.0, SEABED + 0.9, 0], [-1.4, SEABED + 0.9, 0], 3);
+  line([-2.2, SEABED + 0.9, -0.8], [-2.2, SEABED + 0.9, 0.8], 3);
+  for (g = -1.4; g < BED - 2; g += 1.8) {
+    line([g, SEABED + 0.3, 0.35], [g + 1.8, SEABED + 0.3, 0.35], 3);
+    line([g, SEABED + 0.3, -0.35], [g + 1.8, SEABED + 0.3, -0.35], 3);
+    line([g, SEABED + 0.3, 0.35], [g, SEABED, 0.35], 3);
+  }
+
+  // Umbilical from the A-frame down to the manifold, hanging in a catenary.
+  var prev = [-6.2, DECK + 2.45, 0];
+  for (i = 1; i <= 14; i++) {
+    var u = i / 14;
+    var next = [
+      -6.2 + (MAN[0] + 6.2) * u,
+      DECK + 2.45 + (MAN[1] - DECK - 2.45) * (u * u * 0.65 + u * 0.35),
+      0
+    ];
+    line(prev, next, 3);
+    prev = next;
+  }
+
+  var VERTS = pos.length / 3;
+
+  /* The RPAS flies its own inspection orbit, so it gets its own matrix. */
+  var QUAD = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1]
+  ];
+  var rp = [];
+  var rk = [];
+
+  function rline(a, b) {
+    rp.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+    rk.push(4, 4);
+  }
+
+  var BODY = 0.17;
+  for (i = 0; i < 4; i++) {
+    var c0 = [QUAD[i][0] * BODY, 0, QUAD[i][1] * BODY];
+    var c1 = [QUAD[(i + 1) % 4][0] * BODY, 0, QUAD[(i + 1) % 4][1] * BODY];
+    rline(c0, c1);
+    rline([c0[0], -0.1, c0[2]], [c1[0], -0.1, c1[2]]);
+    rline(c0, [c0[0], -0.1, c0[2]]);
+  }
+  for (i = 0; i < 4; i++) {
+    var rx = QUAD[i][0] * 0.44;
+    var rz = QUAD[i][1] * 0.44;
+    rline([QUAD[i][0] * BODY, 0, QUAD[i][1] * BODY], [rx, 0.05, rz]);
+    for (j = 0; j < 8; j++) {
+      var a0 = (j / 8) * Math.PI * 2;
+      var a1 = ((j + 1) / 8) * Math.PI * 2;
+      rline(
+        [rx + Math.cos(a0) * 0.21, 0.05, rz + Math.sin(a0) * 0.21],
+        [rx + Math.cos(a1) * 0.21, 0.05, rz + Math.sin(a1) * 0.21]
+      );
+    }
+  }
+  rline([0, -0.1, 0], [0, -0.24, 0.06]); // gimbal
+  var RVERTS = rp.length / 3;
+
+  /* Suspended sediment, drifting up through the water column. */
+  var PARTICLES = 900;
+  var pp = new Float32Array(PARTICLES * 3);
+  var ps = new Float32Array(PARTICLES);
+  for (i = 0; i < PARTICLES; i++) {
+    pp[i * 3] = (Math.random() - 0.5) * 32;
+    pp[i * 3 + 1] = Math.random() * 18 - 4.5;
+    pp[i * 3 + 2] = (Math.random() - 0.5) * 32;
+    ps[i] = Math.random();
+  }
+
+  /* --- programs ------------------------------------------------------ */
+
+  var LINE_VS =
+    'attribute vec3 aPos;attribute float aKind;' +
+    'uniform mat4 uMVP;uniform float uScan;uniform float uWater;' +
+    'uniform vec3 uPing;uniform float uPingR;uniform vec2 uPointer;' +
+    'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
+    'varying float vPing;varying float vNear;' +
+    'void main(){' +
+    'vec4 c=uMVP*vec4(aPos,1.0);gl_Position=c;' +
+    'vGlow=exp(-abs(aPos.y-uScan)*2.3);' +
+    'vKind=aKind;' +
+    'vWet=clamp((uWater-aPos.y)*0.55,0.0,1.0);' +
+    'vDepth=clamp((c.w-20.0)/34.0,0.0,1.0);' +
+    'vPing=uPingR<0.0?0.0:exp(-abs(distance(aPos,uPing)-uPingR)*1.7)*clamp(1.0-uPingR/17.0,0.0,1.0);' +
+    'vec2 ndc=c.xy/max(c.w,0.001);' +
+    'vNear=1.0-smoothstep(0.0,0.20,distance(ndc,uPointer));' +
+    '}';
+
+  var LINE_FS =
+    'precision mediump float;' +
+    'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
+    'varying float vPing;varying float vNear;' +
+    'void main(){' +
+    'vec3 steel=vec3(0.86,0.62,0.52);' +
+    'vec3 wet=vec3(0.36,0.72,0.92);' +
+    'vec3 sea=vec3(0.28,0.60,0.80);' +
+    'vec3 top=vec3(1.0,0.36,0.28);' +
+    'vec3 bed=vec3(0.30,0.45,0.55);' +
+    'vec3 base=mix(steel,wet,vWet);' +
+    'if(vKind>0.5&&vKind<1.5)base=sea;' +
+    'if(vKind>1.5&&vKind<2.5)base=top;' +
+    'if(vKind>2.5&&vKind<3.5)base=bed;' +
+    'if(vKind>3.5)base=vec3(1.0,0.72,0.10);' +
+    'float hot=clamp(vGlow*0.92+vPing+vNear*0.55,0.0,1.0);' +
+    'vec3 col=mix(base,vec3(1.0,0.75,0.08),hot);' +
+    'float a=mix(1.0,0.34,vDepth)+vGlow*0.6+vPing*0.8+vNear*0.35;' +
+    'if(vKind>0.5&&vKind<1.5)a*=0.55;' +
+    'if(vKind>2.5&&vKind<3.5)a*=0.5;' +
+    'gl_FragColor=vec4(col,clamp(a,0.0,1.0));' +
+    '}';
+
+  var DUST_VS =
+    'attribute vec3 aP;attribute float aSeed;' +
+    'uniform mat4 uMVP;uniform float uTime;uniform float uWater;' +
+    'varying float vA;varying float vWet;' +
+    'void main(){' +
+    'vec3 p=aP;' +
+    'p.y=mod(p.y+uTime*(0.10+aSeed*0.22)+4.5,18.0)-4.5;' +
+    'p.x+=sin(uTime*0.4+aSeed*31.0)*0.5;' +
+    'p.z+=cos(uTime*0.31+aSeed*17.0)*0.5;' +
+    'vec4 c=uMVP*vec4(p,1.0);gl_Position=c;' +
+    'gl_PointSize=clamp(34.0/max(c.w,0.001)*(0.5+aSeed),1.0,4.5);' +
+    'vA=clamp(1.0-c.w/42.0,0.0,1.0)*(0.18+aSeed*0.42);' +
+    'vWet=step(p.y,uWater);' +
+    '}';
+
+  var DUST_FS =
+    'precision mediump float;varying float vA;varying float vWet;' +
+    'void main(){' +
+    'vec2 d=gl_PointCoord-vec2(0.5);' +
+    'float m=1.0-smoothstep(0.16,0.5,length(d));' +
+    'vec3 col=mix(vec3(1.0,0.78,0.35),vec3(0.55,0.85,1.0),vWet);' +
+    'gl_FragColor=vec4(col,m*vA);' +
+    '}';
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+  }
+
+  function program(vsSrc, fsSrc) {
+    var vs = compile(gl.VERTEX_SHADER, vsSrc);
+    var fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    var p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
+  }
+
+  var lineProg = program(LINE_VS, LINE_FS);
+  var dustProg = program(DUST_VS, DUST_FS);
+  if (!lineProg || !dustProg) {
+    canvas.style.display = 'none';
+    return;
+  }
+
+  function buffer(data) {
+    var b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.STATIC_DRAW);
+    return b;
+  }
+
+  var rigPosBuf = buffer(pos);
+  var rigKindBuf = buffer(kind);
+  var rpasPosBuf = buffer(rp);
+  var rpasKindBuf = buffer(rk);
+  var dustPosBuf = buffer(pp);
+  var dustSeedBuf = buffer(ps);
+
+  var L = {
+    aPos: gl.getAttribLocation(lineProg, 'aPos'),
+    aKind: gl.getAttribLocation(lineProg, 'aKind'),
+    uMVP: gl.getUniformLocation(lineProg, 'uMVP'),
+    uScan: gl.getUniformLocation(lineProg, 'uScan'),
+    uWater: gl.getUniformLocation(lineProg, 'uWater'),
+    uPing: gl.getUniformLocation(lineProg, 'uPing'),
+    uPingR: gl.getUniformLocation(lineProg, 'uPingR'),
+    uPointer: gl.getUniformLocation(lineProg, 'uPointer')
+  };
+
+  var D = {
+    aP: gl.getAttribLocation(dustProg, 'aP'),
+    aSeed: gl.getAttribLocation(dustProg, 'aSeed'),
+    uMVP: gl.getUniformLocation(dustProg, 'uMVP'),
+    uTime: gl.getUniformLocation(dustProg, 'uTime'),
+    uWater: gl.getUniformLocation(dustProg, 'uWater')
+  };
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearColor(0, 0, 0, 0);
+
+  /* --- matrices ------------------------------------------------------ */
+
+  function perspective(fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2);
+    var nf = 1 / (near - far);
+    // prettier-ignore
+    return [f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0];
+  }
+
+  function lookAt(eye, center, up) {
+    var z = norm(sub(eye, center));
+    var x = norm(cross(up, z));
+    var y = cross(z, x);
+    // prettier-ignore
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+            -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+  }
+
+  function sub(a, b) {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function dot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function norm(a) {
+    var m = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / m, a[1] / m, a[2] / m];
+  }
+
+  function mul(a, b) {
+    var o = new Array(16);
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 4; c++) {
+        o[c * 4 + r] =
+          a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+      }
+    }
+    return o;
+  }
+
+  function placement(tx, ty, tz, ry) {
+    var c = Math.cos(ry);
+    var s = Math.sin(ry);
+    // prettier-ignore
+    return [c,0,-s,0, 0,1,0,0, s,0,c,0, tx,ty,tz,1];
+  }
+
+  /* --- callouts anchored to real points on the structure -------------- */
+
+  /* Spread down the vessel — masthead, crane boom, hull at the waterline — so
+     the three labels do not stack on top of each other. */
+  var ANCHORS = [MAST, BOOM, [4.6, KEEL + 0.3, 1.45]];
+  var callouts = Array.prototype.slice.call(document.querySelectorAll('.callout'));
+  var placed = [];
+
+  function collides(y) {
+    for (var n = 0; n < placed.length; n++) {
+      if (Math.abs(placed[n] - y) < 46) return true;
+    }
+    return false;
+  }
+
+  function project(p, mvp, w, h) {
+    var x = mvp[0] * p[0] + mvp[4] * p[1] + mvp[8] * p[2] + mvp[12];
+    var y = mvp[1] * p[0] + mvp[5] * p[1] + mvp[9] * p[2] + mvp[13];
+    var cw = mvp[3] * p[0] + mvp[7] * p[1] + mvp[11] * p[2] + mvp[15];
+    if (cw <= 0.01) return null;
+    return [((x / cw) * 0.5 + 0.5) * w, (0.5 - (y / cw) * 0.5) * h];
+  }
+
+  /* --- state --------------------------------------------------------- */
+
+  var W = 0;
+  var H = 0;
+  var pointer = [9, 9]; // off-screen until a real pointer shows up
+  var narrow = window.matchMedia('(max-width: 860px)');
+  var scrollTarget = 0;
+  var scrollEased = 0;
+  var pingAt = -1;
+  var pingOrigin = [0, WATER, 0];
+  var station = -1;
+  var stationLang = '';
+  var lastPct = -1;
+  var lastDepth = NaN;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    var rect = canvas.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function readScroll() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    scrollTarget = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+  }
+
+  window.addEventListener('resize', function () {
+    resize();
+    readScroll();
+    if (reduced) draw(0);
+  });
+
+  window.addEventListener('scroll', readScroll, { passive: true });
+
+  if (!reduced) {
+    window.addEventListener(
+      'pointermove',
+      function (e) {
+        if (e.pointerType === 'touch') return;
+        pointer = [(e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2];
+      },
+      { passive: true }
+    );
+  }
+
+  /* Crossing into a new station fires a fresh sonar ping from the hull axis.
+     The label is also rewritten when the language changes under it. */
+  function updateStation(now, metres) {
+    var idx = STATIONS.length - 1;
+    for (var n = 0; n < STATIONS.length; n++) {
+      if (metres <= STATIONS[n].until) {
+        idx = n;
+        break;
+      }
+    }
+    if (idx === station && stationLang === lang) return;
+    if (idx !== station && station !== -1 && !reduced) {
+      pingAt = now;
+      pingOrigin = [0, Math.max(SEABED, Math.min(DECK + 3, camY)), 0];
+    }
+    station = idx;
+    stationLang = lang;
+    if (gaugeStation) gaugeStation.textContent = STATIONS[idx][lang] || STATIONS[idx].pt;
+  }
+
+  var camY = 12;
+
+  /* --- frame --------------------------------------------------------- */
+
+  function draw(t) {
+    var time = t / 1000;
+
+    scrollEased += (scrollTarget - scrollEased) * (reduced ? 1 : 0.075);
+    var dive = reduced ? scrollTarget : scrollEased;
+
+    // The descent: topside at the top of the page, mudline at the bottom.
+    // From the overflight down to the seabed, stopping above the mudline.
+    camY = WATER + 9.5 - dive * 16;
+    var lookY = WATER + 1.6 - dive * 7.6;
+    var aspect = W / Math.max(H, 1);
+    var radius = (aspect < 1 ? 34 : 27) - dive * 9;
+    var spin = 0.85 + (reduced ? 0 : time * 0.055) + dive * 1.1;
+    var offsetX = narrow.matches ? 0 : -4.2 + dive * 4.2;
+
+    var eye = [
+      Math.sin(spin) * radius + pointer[0] * 1.1,
+      camY + (reduced ? 0 : Math.sin(time * 0.3) * 0.35) - pointer[1] * 0.6,
+      Math.cos(spin) * radius
+    ];
+    var view = lookAt(eye, [offsetX, lookY, 0], [0, 1, 0]);
+    var proj = perspective(0.68, aspect, 0.1, 140);
+    var mvp = mul(proj, view);
+
+    var scanY = reduced ? WATER : SEABED + ((time * 1.5) % 15);
+    var pingR = pingAt < 0 || reduced ? -1 : (t - pingAt) / 1000 * 7.5;
+    if (pingR > 17) pingR = -1;
+
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    // structure, sea, seabed
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mvp));
+    gl.uniform1f(L.uScan, scanY);
+    gl.uniform1f(L.uWater, WATER);
+    gl.uniform3fv(L.uPing, new Float32Array(pingOrigin));
+    gl.uniform1f(L.uPingR, pingR);
+    gl.uniform2fv(L.uPointer, new Float32Array(pointer));
+    bindLines(rigPosBuf, rigKindBuf);
+    gl.drawArrays(gl.LINES, 0, VERTS);
+
+    // the RPAS, flying its inspection orbit over the working deck
+    var orbit = time * 0.32;
+    var rpasModel = placement(
+      -2.4 + Math.cos(orbit) * 3.3,
+      DECK + 3.3 + Math.sin(time * 0.7) * 0.22,
+      Math.sin(orbit) * 3.3,
+      -orbit
+    );
+    gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, rpasModel)));
+    bindLines(rpasPosBuf, rpasKindBuf);
+    gl.drawArrays(gl.LINES, 0, RVERTS);
+
+    // suspended sediment
+    gl.useProgram(dustProg);
+    gl.uniformMatrix4fv(D.uMVP, false, new Float32Array(mvp));
+    gl.uniform1f(D.uTime, reduced ? 6 : time);
+    gl.uniform1f(D.uWater, WATER);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dustPosBuf);
+    gl.enableVertexAttribArray(D.aP);
+    gl.vertexAttribPointer(D.aP, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dustSeedBuf);
+    gl.enableVertexAttribArray(D.aSeed);
+    gl.vertexAttribPointer(D.aSeed, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, PARTICLES);
+
+    updateInstruments(t, dive, mvp);
+
+    if (!reduced) requestAnimationFrame(draw);
+  }
+
+  function bindLines(posBuf, kindBuf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.enableVertexAttribArray(L.aPos);
+    gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, kindBuf);
+    gl.enableVertexAttribArray(L.aKind);
+    gl.vertexAttribPointer(L.aKind, 1, gl.FLOAT, false, 0, 0);
+  }
+
+  function updateInstruments(t, dive, mvp) {
+    var pct = Math.round(dive * 1000) / 10;
+    if (pct !== lastPct) {
+      lastPct = pct;
+      document.documentElement.style.setProperty('--dive-progress', pct + '%');
+    }
+
+    var metres = (WATER - camY) * METRES_PER_UNIT;
+    var whole = Math.round(metres);
+    // Above the waterline the readout is a height, below it a depth.
+    if (gaugeDepth && whole !== lastDepth) {
+      lastDepth = whole;
+      gaugeDepth.textContent = (whole < 0 ? '+' : '') + Math.abs(whole);
+    }
+    if (gaugeScale) gaugeScale.style.setProperty('--gauge-offset', (-metres * 3).toFixed(1) + 'px');
+
+    updateStation(t, metres);
+
+    var heroPast = window.scrollY > window.innerHeight * 0.75;
+    if (calloutsBox) calloutsBox.dataset.away = String(heroPast);
+    if (heroPast || narrow.matches) return;
+
+    placed.length = 0;
+    for (var k = 0; k < callouts.length; k++) {
+      var el = callouts[k];
+      var p = project(ANCHORS[k], mvp, W, H);
+      // Off frame, or landing on a label already placed: leave it hidden.
+      if (!p || p[0] < 40 || p[0] > W - 40 || p[1] < 110 || p[1] > H - 60 || collides(p[1])) {
+        el.classList.remove('is-live');
+        continue;
+      }
+      placed.push(p[1]);
+      el.style.transform = 'translate3d(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px,0)';
+      el.classList.toggle('callout--flip', p[0] > W * 0.62);
+      el.classList.add('is-live');
+    }
+  }
+
+  /* On a phone the callouts are a plain list in the flow; drop any transform
+     left over from a wider layout so they cannot be flung off-screen. */
+  function clearCalloutTransforms() {
+    if (!narrow.matches) return;
+    callouts.forEach(function (el) {
+      el.style.transform = '';
+      el.classList.remove('is-live', 'callout--flip');
+    });
+  }
+
+  narrow.addEventListener('change', clearCalloutTransforms);
+  clearCalloutTransforms();
+
+  resize();
+  readScroll();
+  scrollEased = scrollTarget;
+  if (gauge) gauge.dataset.live = 'true';
+  requestAnimationFrame(draw);
+})();
