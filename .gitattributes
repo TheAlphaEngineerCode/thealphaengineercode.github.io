@@ -1,0 +1,13 @@
+# Text is stored with LF and checked out however the platform wants it. Without
+# this the cache stamp would differ between a Windows and a Linux clone, since
+# check.mjs hashes the asset sources.
+* text=auto eol=lf
+
+# Never line-ending-convert these. Git guesses binary correctly today, but a
+# guess is a poor thing to stand a font or a signed-looking PDF on: one CRLF
+# rewrite and the file is silently corrupt in the clone, not in the commit.
+*.pdf   binary
+*.woff2 binary
+*.png   binary
+*.jpg   binary
+*.ico   binary

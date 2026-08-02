@@ -222,6 +222,65 @@ note(
   'the comparison still catches a key that is genuinely absent'
 );
 
+/* A portfolio whose CV link 404s is worse than one with no CV link at all, and
+   nothing else here would notice — the button looks identical either way. The
+   page loads over file://, where fetch cannot reach a sibling, so this reads the
+   filesystem rather than making an HTTP request.
+
+   There is one CV per language and the switch moves the file, so both are read
+   from the CV map in app.js rather than from whichever href happens to sit in
+   the markup at rest. Checking only the resting one would leave the English
+   download free to rot unnoticed. */
+const cvFiles = {};
+for (const m of readFileSync(resolve(HERE, 'app.js'), 'utf8').matchAll(/(pt|en):\s*\{\s*href:\s*'([^']+\.pdf)',\s*download:\s*'([^']+)'/g)) {
+  cvFiles[m[1]] = { href: m[2], name: m[3] };
+}
+
+function cvBytesFor(href) {
+  try {
+    return readFileSync(resolve(HERE, decodeURIComponent(href)));
+  } catch {
+    return null;
+  }
+}
+
+console.log('\ncv');
+note(
+  Object.keys(cvFiles).length === 2,
+  `app.js declares a CV per language (${Object.keys(cvFiles).join(', ') || 'none found'})`
+);
+
+for (const lang of ['pt', 'en']) {
+  const entry = cvFiles[lang];
+  const bytes = entry ? cvBytesFor(entry.href) : null;
+  note(!!entry, `${lang}: a file is declared${entry ? ` (${entry.href})` : ''}`);
+  note(
+    !!bytes,
+    `${lang}: that file is in the repository${bytes ? ` (${(bytes.length / 1024).toFixed(1)} KB)` : ''}`
+  );
+  note(
+    !!bytes && bytes.subarray(0, 5).toString('latin1') === '%PDF-',
+    `${lang}: and it really is a PDF, not something renamed`
+  );
+  // The header survives truncation; the trailer does not. A PDF checked out in
+  // text mode loses bytes silently and still opens with the right magic number.
+  note(
+    !!bytes && bytes.subarray(-1024).toString('latin1').includes('%%EOF'),
+    `${lang}: it ends where a PDF should, so nothing was mangled in transit`
+  );
+  note(
+    !!entry && /\.pdf$/i.test(entry.name),
+    `${lang}: the saved filename ends in .pdf (${entry ? entry.name : 'none'})`
+  );
+}
+
+// Pointing both languages at one file is the failure this whole arrangement
+// exists to prevent, so it gets its own line.
+note(
+  !!cvFiles.pt && !!cvFiles.en && cvFiles.pt.href !== cvFiles.en.href,
+  'the two languages download different files'
+);
+
 console.log('\ncache stamp');
 note(
   stamps.length === VERSIONED.length,
@@ -299,6 +358,16 @@ for (const vp of VIEWPORTS) {
         details: details.length,
         opened: opened,
         lamps: lamps,
+        cv: (function () {
+          var a = document.querySelector('.btn--file');
+          if (!a) return null;
+          var note = a.querySelector('.btn__note');
+          return {
+            href: a.getAttribute('href'),
+            name: a.getAttribute('download'),
+            note: note ? note.textContent.trim() : ''
+          };
+        })(),
         displayFont: getComputedStyle(document.querySelector('.hero__name')).fontFamily,
         summaryIsNative: document.querySelector('.record__toggle').tagName
       };
@@ -333,6 +402,26 @@ for (const vp of VIEWPORTS) {
     note(
       r.lamps.length === 6 && new Set(r.lamps).size === 2,
       `state lamps in two values (${new Set(r.lamps).size})`
+    );
+    note(!!r.cv, `the CV download button is on the page${r.cv ? ` (${r.cv.href})` : ''}`);
+    // The switch has to move the file, not just the label.
+    note(
+      !!r.cv && !!cvFiles[lang] && r.cv.href === cvFiles[lang].href,
+      `the button serves the ${lang} file (${r.cv ? r.cv.href : 'no button'})`
+    );
+    note(
+      !!r.cv && !!cvFiles[lang] && r.cv.name === cvFiles[lang].name,
+      `it saves under the ${lang} name (${r.cv ? r.cv.name : 'no button'})`
+    );
+    // A button that prints a size has to print the size of the file it serves.
+    note(
+      (function () {
+        if (!r.cv || !cvFiles[lang]) return false;
+        var stated = (r.cv.note.match(/(\d+)\s*KB/) || [])[1];
+        var actual = cvBytesFor(cvFiles[lang].href);
+        return !!stated && !!actual && Math.abs(Number(stated) - actual.length / 1024) < 2;
+      })(),
+      `the size on the button matches that file (${r.cv ? r.cv.note : 'no button'})`
     );
     note(/Big Shoulders/.test(r.displayFont), `display font loaded (${r.displayFont.split(',')[0]})`);
     note(consoleErrors.length === 0, `console clean${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);

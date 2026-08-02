@@ -359,10 +359,47 @@ main > section + section::before {
   color: #1b0e0b;
 }
 
-.btn--wide {
+/* Two ways out of the page, side by side: the profile and the document. They
+   wrap rather than shrink, because a button that has to abbreviate its own
+   label is no longer a button. */
+.sign__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
   margin-top: 2.5rem;
+}
+
+.sign__actions .btn {
+  flex: 1 1 auto;
   justify-content: center;
-  width: min(100%, 26rem);
+  min-width: min(100%, 17rem);
+}
+
+/* The file is offered in cyan, not amber: amber is the safety marking and the
+   primary action, and this is neither — it is a second door. */
+.btn--file {
+  flex-wrap: wrap;
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.btn--file:hover,
+.btn--file:focus-visible {
+  background: var(--cyan);
+  color: #04121c;
+}
+
+/* What the download costs, stated before it starts. It takes its own line and
+   follows the label's alignment — left ragged under a centred label read as two
+   unrelated pieces of text sharing a box. */
+.btn__note {
+  flex: 0 0 100%;
+  margin-top: 0.35rem;
+  font: 400 0.62rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: none;
+  opacity: 0.72;
 }
 
 /* Annotation callouts pinned to points on the 3D structure. Fixed, because the

@@ -152,6 +152,8 @@
     'sign.off.h': 'Offshore systems',
     'sign.off.p': 'Maritime operations, RPAS, inspection and operational intelligence.',
     'sign.linkedin': 'LinkedIn profile',
+    'sign.cv': 'Download CV',
+    'sign.cvMeta': 'PDF · 19 KB · in English',
     'sign.stamp': "I'd rather you read the code than trust my description of it.",
 
     'foot.note': 'Every piece of code named here is public and can be opened'
@@ -187,6 +189,25 @@
     en: 'William Oliveira — Software & AI | Offshore Systems'
   };
 
+  /* There are two CVs, one per language, and the switch has to move the file as
+     well as the label — a reader who picked English and got a Portuguese PDF
+     would reasonably conclude the button is broken.
+
+     It lives here rather than in the dictionary because `data-i18n-attr` moves a
+     single attribute, and this needs href and download together. `size` is read
+     off the file by check.mjs, so the number on the button cannot drift from
+     what actually downloads. */
+  var CV = {
+    pt: {
+      href: 'cv/william-oliveira-cv.pdf',
+      download: 'William Oliveira - Currículo.pdf'
+    },
+    en: {
+      href: 'cv/william-oliveira-cv-en.pdf',
+      download: 'William Oliveira - CV.pdf'
+    }
+  };
+
   var PT = {}; // captured from the markup, which ships in Portuguese
   var nodes = document.querySelectorAll('[data-i18n]');
   var attrNodes = document.querySelectorAll('[data-i18n-attr]');
@@ -216,6 +237,11 @@
     document.title = TITLE[lang];
     var desc = document.querySelector('meta[name="description"]');
     if (desc) desc.setAttribute('content', DESC[lang]);
+    var cv = document.querySelector('.btn--file');
+    if (cv) {
+      cv.setAttribute('href', CV[lang].href);
+      cv.setAttribute('download', CV[lang].download);
+    }
     document.querySelectorAll('.lang button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     });
@@ -259,7 +285,7 @@
   }
 
   var revealed = document.querySelectorAll(
-    '.section__head, .record, .criterion, .entry, .stack > section, .signature, .stamp, .certs, .btn--wide'
+    '.section__head, .record, .criterion, .entry, .stack > section, .signature, .stamp, .certs, .sign__actions'
   );
 
   if (!reduced && 'IntersectionObserver' in window) {
