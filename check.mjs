@@ -225,32 +225,55 @@ note(
 /* A portfolio whose CV link 404s is worse than one with no CV link at all, and
    nothing else here would notice — the button looks identical either way. The
    page loads over file://, where fetch cannot reach a sibling, so this reads the
-   filesystem rather than making an HTTP request. */
-const cvHref = (html.match(/href="([^"]+\.pdf)"/i) || [])[1];
-const cvName = (html.match(/download="([^"]*)"/) || [])[1];
-let cvBytes = null;
-try {
-  cvBytes = cvHref ? readFileSync(resolve(HERE, decodeURIComponent(cvHref))) : null;
-} catch {
-  cvBytes = null;
+   filesystem rather than making an HTTP request.
+
+   There is one CV per language and the switch moves the file, so both are read
+   from the CV map in app.js rather than from whichever href happens to sit in
+   the markup at rest. Checking only the resting one would leave the English
+   download free to rot unnoticed. */
+const appSrc = readFileSync(resolve(HERE, 'app.js'), 'utf8');
+const cvFiles = {};
+for (const m of appSrc.matchAll(/(pt|en):\s*\{\s*href:\s*'([^']+\.pdf)',\s*download:\s*'([^']+)'/g)) {
+  cvFiles[m[1]] = { href: m[2], name: m[3] };
 }
-const statedKb = (html.match(/PDF . (\d+) KB/) || [])[1];
+
+function cvBytesFor(href) {
+  try {
+    return readFileSync(resolve(HERE, decodeURIComponent(href)));
+  } catch {
+    return null;
+  }
+}
 
 console.log('\ncv');
-note(!!cvHref, `the markup links a PDF${cvHref ? ` (${cvHref})` : ''}`);
 note(
-  !!cvBytes,
-  `that file is in the repository${cvBytes ? ` (${(cvBytes.length / 1024).toFixed(1)} KB)` : ''}`
+  Object.keys(cvFiles).length === 2,
+  `app.js declares a CV per language (${Object.keys(cvFiles).join(', ') || 'none found'})`
 );
+
+for (const lang of ['pt', 'en']) {
+  const entry = cvFiles[lang];
+  const bytes = entry ? cvBytesFor(entry.href) : null;
+  note(!!entry, `${lang}: a file is declared${entry ? ` (${entry.href})` : ''}`);
+  note(
+    !!bytes,
+    `${lang}: that file is in the repository${bytes ? ` (${(bytes.length / 1024).toFixed(1)} KB)` : ''}`
+  );
+  note(
+    !!bytes && bytes.subarray(0, 5).toString('latin1') === '%PDF-',
+    `${lang}: and it really is a PDF, not something renamed`
+  );
+  note(
+    !!entry && /\.pdf$/i.test(entry.name),
+    `${lang}: the saved filename ends in .pdf (${entry ? entry.name : 'none'})`
+  );
+}
+
+// Pointing both languages at one file is the failure this whole arrangement
+// exists to prevent, so it gets its own line.
 note(
-  !!cvBytes && cvBytes.subarray(0, 5).toString('latin1') === '%PDF-',
-  'and it really is a PDF, not something renamed'
-);
-note(!!cvName && /\.pdf/i.test(cvName), `the saved filename ends in .pdf (${cvName || 'none'})`);
-// A button that states a size has to state the right one.
-note(
-  !!cvBytes && !!statedKb && Math.abs(Number(statedKb) - cvBytes.length / 1024) < 6,
-  `the size printed on the button matches the file (says ${statedKb || 'nothing'} KB)`
+  !!cvFiles.pt && !!cvFiles.en && cvFiles.pt.href !== cvFiles.en.href,
+  'the two languages download different files'
 );
 
 console.log('\ncache stamp');
@@ -331,9 +354,14 @@ for (const vp of VIEWPORTS) {
         opened: opened,
         lamps: lamps,
         cv: (function () {
-          var a = document.querySelector('a[download]');
+          var a = document.querySelector('.btn--file');
           if (!a) return null;
-          return { href: a.getAttribute('href'), url: a.href, name: a.getAttribute('download') };
+          var note = a.querySelector('.btn__note');
+          return {
+            href: a.getAttribute('href'),
+            name: a.getAttribute('download'),
+            note: note ? note.textContent.trim() : ''
+          };
         })(),
         displayFont: getComputedStyle(document.querySelector('.hero__name')).fontFamily,
         summaryIsNative: document.querySelector('.record__toggle').tagName
@@ -371,6 +399,25 @@ for (const vp of VIEWPORTS) {
       `state lamps in two values (${new Set(r.lamps).size})`
     );
     note(!!r.cv, `the CV download button is on the page${r.cv ? ` (${r.cv.href})` : ''}`);
+    // The switch has to move the file, not just the label.
+    note(
+      !!r.cv && !!cvFiles[lang] && r.cv.href === cvFiles[lang].href,
+      `the button serves the ${lang} file (${r.cv ? r.cv.href : 'no button'})`
+    );
+    note(
+      !!r.cv && !!cvFiles[lang] && r.cv.name === cvFiles[lang].name,
+      `it saves under the ${lang} name (${r.cv ? r.cv.name : 'no button'})`
+    );
+    // A button that prints a size has to print the size of the file it serves.
+    note(
+      (function () {
+        if (!r.cv || !cvFiles[lang]) return false;
+        var stated = (r.cv.note.match(/(\d+)\s*KB/) || [])[1];
+        var actual = cvBytesFor(cvFiles[lang].href);
+        return !!stated && !!actual && Math.abs(Number(stated) - actual.length / 1024) < 2;
+      })(),
+      `the size on the button matches that file (${r.cv ? r.cv.note : 'no button'})`
+    );
     note(/Big Shoulders/.test(r.displayFont), `display font loaded (${r.displayFont.split(',')[0]})`);
     note(consoleErrors.length === 0, `console clean${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
   }
