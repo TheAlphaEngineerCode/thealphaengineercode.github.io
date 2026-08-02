@@ -152,6 +152,8 @@
     'sign.off.h': 'Offshore systems',
     'sign.off.p': 'Maritime operations, RPAS, inspection and operational intelligence.',
     'sign.linkedin': 'LinkedIn profile',
+    'sign.cv': 'Download CV',
+    'sign.cvMeta': 'PDF · 20 KB · in Portuguese',
     'sign.stamp': "I'd rather you read the code than trust my description of it.",
 
     'foot.note': 'Every piece of code named here is public and can be opened'
@@ -259,7 +261,7 @@
   }
 
   var revealed = document.querySelectorAll(
-    '.section__head, .record, .criterion, .entry, .stack > section, .signature, .stamp, .certs, .btn--wide'
+    '.section__head, .record, .criterion, .entry, .stack > section, .signature, .stamp, .certs, .sign__actions'
   );
 
   if (!reduced && 'IntersectionObserver' in window) {

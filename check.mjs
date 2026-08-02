@@ -222,6 +222,37 @@ note(
   'the comparison still catches a key that is genuinely absent'
 );
 
+/* A portfolio whose CV link 404s is worse than one with no CV link at all, and
+   nothing else here would notice — the button looks identical either way. The
+   page loads over file://, where fetch cannot reach a sibling, so this reads the
+   filesystem rather than making an HTTP request. */
+const cvHref = (html.match(/href="([^"]+\.pdf)"/i) || [])[1];
+const cvName = (html.match(/download="([^"]*)"/) || [])[1];
+let cvBytes = null;
+try {
+  cvBytes = cvHref ? readFileSync(resolve(HERE, decodeURIComponent(cvHref))) : null;
+} catch {
+  cvBytes = null;
+}
+const statedKb = (html.match(/PDF . (\d+) KB/) || [])[1];
+
+console.log('\ncv');
+note(!!cvHref, `the markup links a PDF${cvHref ? ` (${cvHref})` : ''}`);
+note(
+  !!cvBytes,
+  `that file is in the repository${cvBytes ? ` (${(cvBytes.length / 1024).toFixed(1)} KB)` : ''}`
+);
+note(
+  !!cvBytes && cvBytes.subarray(0, 5).toString('latin1') === '%PDF-',
+  'and it really is a PDF, not something renamed'
+);
+note(!!cvName && /\.pdf/i.test(cvName), `the saved filename ends in .pdf (${cvName || 'none'})`);
+// A button that states a size has to state the right one.
+note(
+  !!cvBytes && !!statedKb && Math.abs(Number(statedKb) - cvBytes.length / 1024) < 6,
+  `the size printed on the button matches the file (says ${statedKb || 'nothing'} KB)`
+);
+
 console.log('\ncache stamp');
 note(
   stamps.length === VERSIONED.length,
@@ -299,6 +330,11 @@ for (const vp of VIEWPORTS) {
         details: details.length,
         opened: opened,
         lamps: lamps,
+        cv: (function () {
+          var a = document.querySelector('a[download]');
+          if (!a) return null;
+          return { href: a.getAttribute('href'), url: a.href, name: a.getAttribute('download') };
+        })(),
         displayFont: getComputedStyle(document.querySelector('.hero__name')).fontFamily,
         summaryIsNative: document.querySelector('.record__toggle').tagName
       };
@@ -334,6 +370,7 @@ for (const vp of VIEWPORTS) {
       r.lamps.length === 6 && new Set(r.lamps).size === 2,
       `state lamps in two values (${new Set(r.lamps).size})`
     );
+    note(!!r.cv, `the CV download button is on the page${r.cv ? ` (${r.cv.href})` : ''}`);
     note(/Big Shoulders/.test(r.displayFont), `display font loaded (${r.displayFont.split(',')[0]})`);
     note(consoleErrors.length === 0, `console clean${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
   }
