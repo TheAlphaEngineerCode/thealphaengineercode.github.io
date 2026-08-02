@@ -231,9 +231,8 @@ note(
    from the CV map in app.js rather than from whichever href happens to sit in
    the markup at rest. Checking only the resting one would leave the English
    download free to rot unnoticed. */
-const appSrc = readFileSync(resolve(HERE, 'app.js'), 'utf8');
 const cvFiles = {};
-for (const m of appSrc.matchAll(/(pt|en):\s*\{\s*href:\s*'([^']+\.pdf)',\s*download:\s*'([^']+)'/g)) {
+for (const m of readFileSync(resolve(HERE, 'app.js'), 'utf8').matchAll(/(pt|en):\s*\{\s*href:\s*'([^']+\.pdf)',\s*download:\s*'([^']+)'/g)) {
   cvFiles[m[1]] = { href: m[2], name: m[3] };
 }
 
@@ -262,6 +261,12 @@ for (const lang of ['pt', 'en']) {
   note(
     !!bytes && bytes.subarray(0, 5).toString('latin1') === '%PDF-',
     `${lang}: and it really is a PDF, not something renamed`
+  );
+  // The header survives truncation; the trailer does not. A PDF checked out in
+  // text mode loses bytes silently and still opens with the right magic number.
+  note(
+    !!bytes && bytes.subarray(-1024).toString('latin1').includes('%%EOF'),
+    `${lang}: it ends where a PDF should, so nothing was mangled in transit`
   );
   note(
     !!entry && /\.pdf$/i.test(entry.name),
