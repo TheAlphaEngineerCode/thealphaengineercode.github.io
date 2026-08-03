@@ -426,69 +426,67 @@ main > section + section::before {
   transition: opacity 0.5s var(--ease);
 }
 
-.callout.is-live {
+/* is-live only means JS found a place for it on screen this frame. A callout is
+   an annotation, and an annotation belongs to one thing: A-01 to the name, A-02
+   to the RPAS. Neither shows until the reader is on it — the first viewport is
+   the vessel, not a diagram of it.
+
+   Two rules rather than one selector list, because a browser without :has drops
+   the whole list — and A-02, which does not need :has, would go down with it. */
+html:has(.hero__name:hover) .callout.is-live[data-anchor='0'] {
   opacity: 1;
 }
 
-.callout::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  top: -4px;
-  width: 8px;
-  height: 8px;
-  background: var(--amber);
-  box-shadow: 0 0 0 5px rgba(255, 183, 3, 0.16);
+html[data-scene-hot='rpas'] .callout.is-live[data-anchor='1'] {
+  opacity: 1;
 }
 
-.callout::after {
-  content: '';
+/* No marker dot and no leader line: the label is the annotation. A dot pinned to
+   a point on a moving vessel reads as a defect on the plate rather than a pointer
+   at it, and the leader that joined the two only made the drift longer.
+
+   The block sits on the anchor and grows upwards from it, so a callout can carry
+   a second line without anyone recalculating a stack of top offsets. */
+.callout__body {
   position: absolute;
-  left: 4px;
-  top: 0;
-  width: 66px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--amber), rgba(255, 183, 3, 0.35));
-  transform-origin: 0 50%;
-  transform: rotate(-38deg);
+  left: 56px;
+  bottom: 0;
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+  /* The anchor it hangs off is 0px wide, so shrink-to-fit resolves against
+     nothing and every line breaks at its longest word. max-content is the width
+     the label would take unbroken; --room, which JS measures each frame, is the
+     plate left on the side it opens towards. It wraps at the edge, not before. */
+  width: max-content;
+  max-width: var(--room, 40vw);
+}
+
+.callout--flip .callout__body {
+  left: auto;
+  right: 56px;
+  justify-items: end;
+  text-align: right;
 }
 
 .callout__id,
 .callout__text {
-  position: absolute;
-  left: 56px;
-  white-space: nowrap;
   font-family: var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .callout__id {
-  top: -66px;
   color: var(--red);
   font-size: 0.6rem;
   font-weight: 600;
 }
 
 .callout__text {
-  top: -50px;
   color: var(--ink);
   font-size: 0.68rem;
   padding-bottom: 0.35rem;
   border-bottom: 1px solid rgba(255, 183, 3, 0.5);
-}
-
-.callout--flip .callout__id,
-.callout--flip .callout__text {
-  left: auto;
-  right: 56px;
-}
-
-.callout--flip::after {
-  transform: rotate(-142deg);
-  left: auto;
-  right: 4px;
-  transform-origin: 100% 50%;
 }
 
 .hero__strip {
@@ -1427,20 +1425,20 @@ main > section:not(.hero) {
     border-left: 2px solid var(--amber);
   }
 
-  .callout::before,
-  .callout::after {
-    display: none;
+  /* The block goes away here and hands its children straight to the list's grid:
+     the number in the first column, each line of text in the second. */
+  .callout__body {
+    display: contents;
   }
 
   .callout__id,
   .callout__text {
-    position: static;
-    white-space: normal;
     border: 0;
     padding: 0;
   }
 
   .callout__text {
+    grid-column: 2;
     font-size: 0.72rem;
     line-height: 1.5;
   }

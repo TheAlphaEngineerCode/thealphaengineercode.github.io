@@ -622,6 +622,154 @@ note(counters.settled === counters.target, `settles on the real value (${counter
 note(counters.clamped === 0, `a late frame clamps to 0 (${counters.clamped})`);
 note(counters.unclamped < 0, `without the clamp that frame would read ${counters.unclamped} — the test still proves something`);
 
+/* --- the two callouts, which show only on their own subject ------------- */
+
+/* They used to be pinned to the vessel and permanently on, three labels sliding
+   against a scene that moves under them. Each now belongs to one thing — A-01 to
+   the name, A-02 to the RPAS — so each has to be invisible until the reader is
+   on that thing and, just as much, has to still be there when they are. Desktop
+   only: on a phone they are a plain list in the flow. */
+console.log('\ncallouts');
+await call('Emulation.setDeviceMetricsOverride', {
+  width: 1440,
+  height: 900,
+  deviceScaleFactor: 1,
+  mobile: false
+});
+await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
+await sleep(700);
+
+const movePointer = (x, y) => call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
+const calloutOpacity = () =>
+  evaluate(`[
+    getComputedStyle(document.querySelector('.callout[data-anchor="0"]')).opacity,
+    getComputedStyle(document.querySelector('.callout[data-anchor="1"]')).opacity
+  ]`);
+
+// Park the pointer on empty plate, clear of both the name and the vessel.
+await movePointer(1400, 60);
+await sleep(600);
+
+const callouts = await evaluate(`(() => {
+  var one = document.querySelector('.callout[data-anchor="0"]');
+  var two = document.querySelector('.callout[data-anchor="1"]');
+  // Read the rule, not the easing curve: with the transition off, the opacity
+  // computed straight after a change is the value the rule asks for.
+  one.style.transition = 'none';
+  two.style.transition = 'none';
+  var doc = document.documentElement;
+  var read = function () { return [getComputedStyle(one).opacity, getComputedStyle(two).opacity]; };
+  var box = document.querySelector('.hero__name').getBoundingClientRect();
+  var out = {
+    count: document.querySelectorAll('.callout').length,
+    // A-01 annotates the name, and the name is both halves: the software line
+    // and the licences. Losing the second line is a silent edit otherwise.
+    lines: one.querySelectorAll('.callout__text').length,
+    software: /python|typescript/i.test(one.textContent),
+    // The anchor these hang off rides the camera sway, and a label that runs off
+    // the plate is unreadable long before it counts as overflow — being fixed, it
+    // would never raise a horizontal scrollbar to complain with either.
+    fits: (function () {
+      var box = one.querySelector('.callout__body').getBoundingClientRect();
+      return box.left >= 0 && box.right <= window.innerWidth;
+    })(),
+    // An inline span hands back one rect per line it occupies. The label hangs
+    // off a 0px-wide anchor, so without a width of its own it shrink-to-fits
+    // against nothing and breaks at its longest word — which reads as a column
+    // of single words and still passes any check that only measures the edges.
+    wrapped: Array.prototype.some.call(one.querySelectorAll('.callout__text'), function (line) {
+      return line.getClientRects().length > 1;
+    }),
+    placed: one.classList.contains('is-live') && two.classList.contains('is-live'),
+    idle: read(),
+    nameX: Math.round(box.left + box.width / 2),
+    nameY: Math.round(box.top + box.height / 2),
+    // A-01 sits on the masthead, so its own screen position is a point on the
+    // vessel that the scene reports rather than a coordinate guessed here.
+    mastX: Math.round(one.getBoundingClientRect().left),
+    mastY: Math.round(one.getBoundingClientRect().top)
+  };
+  // The scene writes which target is under the cursor. Force each value: only
+  // the RPAS may open A-02, and the hull must open nothing.
+  doc.dataset.sceneHot = 'rpas';
+  out.rpas = read();
+  doc.dataset.sceneHot = 'ship';
+  out.ship = read();
+  delete doc.dataset.sceneHot;
+  return out;
+})()`);
+
+await movePointer(callouts.nameX, callouts.nameY);
+await sleep(300);
+const onName = await calloutOpacity();
+await movePointer(1400, 60);
+await sleep(300);
+const offName = await calloutOpacity();
+
+/* The half above forces the attribute; this half proves the scene really writes
+   the target into it rather than a bare flag, or A-02 would never open for
+   anyone. Drop from the masthead down through the superstructure to the deck:
+   the vessel is wherever the scene says it is this frame, so the search starts
+   from a point the scene itself reported instead of a coordinate typed here. */
+let hot = null;
+for (let drop = 0; drop <= 400 && !hot; drop += 50) {
+  await movePointer(callouts.mastX, callouts.mastY + drop);
+  await sleep(120);
+  hot = await evaluate('document.documentElement.dataset.sceneHot || null');
+}
+
+note(callouts.count === 2, `two callouts on the page, not three (${callouts.count})`);
+note(callouts.lines === 2, `A-01 carries both lines of the name (${callouts.lines})`);
+note(callouts.software, 'and the software half is one of them, not only the licences');
+note(callouts.fits, 'the longer label still lands inside the viewport');
+note(!callouts.wrapped, 'and it reads as lines, not as a column of single words');
+note(callouts.placed, 'both are placed on their anchors in the scene');
+note(callouts.idle.join() === '0,0', `neither shows with the pointer on neither subject (${callouts.idle.join(', ')})`);
+note(onName.join() === '1,0', `hovering the name opens A-01 alone (${onName.join(', ')})`);
+note(offName[0] === '0', `and it closes again when the pointer leaves (${offName[0]})`);
+note(callouts.rpas.join() === '0,1', `the RPAS under the cursor opens A-02 alone (${callouts.rpas.join(', ')})`);
+note(callouts.ship.join() === '0,0', `the hull opens neither, so this is not a bare on/off (${callouts.ship.join(', ')})`);
+note(hot === 'rpas' || hot === 'ship', `the scene names the target it is over (${hot ?? 'nothing hit'})`);
+
+/* With motion reduced the scene holds one frame, so there is nothing live to
+   hover and both labels stay up — the only state in which they share the screen,
+   and therefore the only state where the collision dodge that was dropped could
+   have earned its keep. Measured rather than assumed. */
+await call('Emulation.setEmulatedMedia', {
+  features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+});
+await call('Page.navigate', { url: PAGE });
+await sleep(1200);
+
+const still = await evaluate(`(() => {
+  var boxes = Array.prototype.map.call(document.querySelectorAll('.callout__body'), function (b) {
+    return b.getBoundingClientRect();
+  });
+  var a = boxes[0];
+  var b = boxes[1];
+  return {
+    shown: Array.prototype.every.call(document.querySelectorAll('.callout'), function (el) {
+      return getComputedStyle(el).opacity === '1';
+    }),
+    clear: boxes.length === 2 &&
+      (a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top),
+    inside: boxes.every(function (r) {
+      return r.left >= 0 && r.right <= window.innerWidth && r.top >= 0;
+    }),
+    // Printed on failure: which label ran where is the whole of the diagnosis.
+    where: boxes.map(function (r) {
+      return Math.round(r.left) + '…' + Math.round(r.right) + ' of ' + window.innerWidth +
+        ', top ' + Math.round(r.top);
+    })
+  };
+})()`);
+
+await call('Emulation.setEmulatedMedia', { features: [] });
+
+note(still.shown, 'with motion reduced both labels stay readable, hover or not');
+note(still.clear, 'and they do not land on top of each other with no dodge left');
+note(still.inside, `both still sit inside the viewport in that state (${still.where.join(' | ')})`);
+
 /* --- the page on a machine that refuses WebGL --------------------------- */
 
 /* app.js returns the moment it cannot get a context, which is well before it

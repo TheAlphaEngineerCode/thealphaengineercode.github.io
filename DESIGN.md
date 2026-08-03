@@ -242,11 +242,43 @@ which never sends `pointermove`, the handler returns early for touch — was fra
 nine units off its own subject with the RPAS flown clean out of shot. They are now
 `pointer` and `parallax`, set together and defaulted apart.
 
-Three DOM callouts are positioned each frame by projecting real model-space anchor
-points — masthead, crane boom, hull at the waterline — through the same MVP matrix.
-They hide when the anchor goes behind the camera, leaves the safe area, or would
-land within 46px of a label already placed. Below 860px they leave the canvas and
-become a plain annotated list, so the facts survive on a phone.
+Two DOM callouts are positioned each frame by projecting real model-space anchor
+points — masthead and crane boom — through the same MVP matrix, and hide when the
+anchor goes behind the camera or leaves the safe area. Below 860px they leave the
+canvas and become a plain annotated list, so the facts survive on a phone.
+
+**An annotation shows on its own subject, not always.** Pinned on permanently they
+were three labels sliding against a scene that moves under them, and a label that is
+always up annotates nothing. A-01 belongs to the name and opens on `.hero__name:hover`;
+A-02 belongs to the RPAS and opens while the scene reports that target under the
+cursor. So `data-scene-hot` carries *which* target was hit rather than a bare flag —
+the pointer cursor rides on the attribute existing, A-02 on it reading `rpas`. The
+third callout was cut: with one pointer the two survivors can never be up at once,
+which also retired the 46px collision dodge. Placement stays in JS (`is-live` means
+*placed*), visibility is CSS — reveal is a hover rule, and hover rules belong in the
+stylesheet. Under `prefers-reduced-motion` the scene holds one frame and both stay
+visible, since there is no live scene to point at.
+
+The amber marker dot and its leader line are gone with them. A dot pinned to a
+point on a vessel that sways reads as a defect on the plate rather than a pointer
+at it, and the leader joining label to dot only made that drift longer. The label
+is the annotation; the anchor still decides where it sits.
+
+**A-01 annotates the name, so it says what the name is** — the software line
+first, since that is the work being applied for, then the RPAS licences that
+explain where the offshore half comes from. Two lines meant the label had to
+stack, so it now sits in a `.callout__body` anchored `bottom: 0` and grows
+upwards: a third line would need no new offsets. Lines wrap rather than run off
+the edge, against a `--room` JS writes each frame — the space left on the side
+that label opens towards. Nothing else can bound it: the anchor rides the sway,
+and a fixed element that overruns the viewport never raises a scrollbar to
+complain with.
+
+That block needs `width: max-content` to go with it. It is absolutely positioned
+inside an anchor 0px wide, so shrink-to-fit resolves against nothing and every
+line breaks at its longest word — a column of single words, which the edge
+measurements still called a pass. `getClientRects().length` on each line is what
+catches it: one rect per line occupied, so a line that broke says so.
 
 **The camera sways rather than orbits.** A full turn meant the vessel spent much of
 every cycle bow-on, where a 15-unit hull reads as a sliver and the frame empties

@@ -33,9 +33,9 @@
     'hero.ctaPrimary': 'See the six systems',
     'hero.ctaSecondary': 'Get in touch',
 
-    'callout.1': 'Certified RPAS pilot · ANAC · DECEA · SARPAS',
+    'callout.1': 'Software developer · Python · TypeScript · AI and computer vision',
+    'callout.1b': 'Certified RPAS pilot · ANAC · DECEA · SARPAS',
     'callout.2': 'Aerial monitoring and AI applied to offshore',
-    'callout.3': '6 public systems · green CI',
 
     'strip.subject': 'Objective',
     'strip.subjectV': 'Build and Master',
@@ -1415,18 +1415,13 @@
 
   /* --- callouts anchored to real points on the structure -------------- */
 
-  /* Spread down the vessel — masthead, crane boom, hull at the waterline — so
-     the three labels do not stack on top of each other. */
-  var ANCHORS = [MAST, BOOM, [5.0, WATER - 0.05, 1.7]];
+  /* Masthead and crane boom. Both are placed every frame but shown only while
+     the reader is on the thing each one annotates — the name for A-01, the RPAS
+     itself for A-02 — which is decided in CSS off .hero__name:hover and the
+     data-scene-hot value below. One pointer cannot be on both, so they can never
+     collide and neither needs to dodge the other. */
+  var ANCHORS = [MAST, BOOM];
   var callouts = Array.prototype.slice.call(document.querySelectorAll('.callout'));
-  var placed = [];
-
-  function collides(y) {
-    for (var n = 0; n < placed.length; n++) {
-      if (Math.abs(placed[n] - y) < 46) return true;
-    }
-    return false;
-  }
 
   function project(p, mvp, w, h) {
     var x = mvp[0] * p[0] + mvp[4] * p[1] + mvp[8] * p[2] + mvp[12];
@@ -1522,7 +1517,7 @@
   var shipScreen = []; // one projected point per SHIP_POINTS entry
   var rpasKickAt = -1;
   var shipKickAt = -1;
-  var sceneHot = false;
+  var sceneHot = null; // 'rpas', 'ship', or nothing under the cursor
 
   function hitTest(x, y) {
     // The RPAS is smaller and flies over the hull, so it gets first refusal.
@@ -1814,14 +1809,15 @@
       shipScreen[n] = project(SHIP_POINTS[n], mvp, W, H);
     }
 
-    var over =
-      !narrow.matches &&
-      !!hitTest(pointerPx[0], pointerPx[1]) &&
-      overOwnSpace(pointerPx[0], pointerPx[1]);
+    // Which target, not merely whether: the pointer cursor rides on the attribute
+    // existing at all, and A-02 rides on it reading 'rpas'.
+    var over = narrow.matches ? null : hitTest(pointerPx[0], pointerPx[1]);
+    if (over && !overOwnSpace(pointerPx[0], pointerPx[1])) over = null;
 
     if (over !== sceneHot) {
       sceneHot = over;
-      document.documentElement.toggleAttribute('data-scene-hot', over);
+      if (over) document.documentElement.dataset.sceneHot = over;
+      else delete document.documentElement.dataset.sceneHot;
     }
   }
 
@@ -1847,18 +1843,23 @@
     if (calloutsBox) calloutsBox.dataset.away = String(heroPast);
     if (heroPast || narrow.matches) return;
 
-    placed.length = 0;
     for (var k = 0; k < callouts.length; k++) {
       var el = callouts[k];
       var p = project(ANCHORS[k], mvp, W, H);
-      // Off frame, or landing on a label already placed: leave it hidden.
-      if (!p || p[0] < 40 || p[0] > W - 40 || p[1] < 110 || p[1] > H - 60 || collides(p[1])) {
+      // Off frame: leave it hidden. is-live means placed, not shown — hover
+      // decides shown, in CSS.
+      if (!p || p[0] < 40 || p[0] > W - 40 || p[1] < 110 || p[1] > H - 60) {
         el.classList.remove('is-live');
         continue;
       }
-      placed.push(p[1]);
+      var flip = p[0] > W * 0.62;
       el.style.transform = 'translate3d(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px,0)';
-      el.classList.toggle('callout--flip', p[0] > W * 0.62);
+      // How much plate the label has to itself on the side it opens towards. The
+      // anchor rides the camera sway, so this is the only honest ceiling — a line
+      // that runs off the edge is unreadable, and being fixed it would never show
+      // up as a scrollbar to complain about.
+      el.style.setProperty('--room', Math.round((flip ? p[0] : W - p[0]) - 66) + 'px');
+      el.classList.toggle('callout--flip', flip);
       el.classList.add('is-live');
     }
   }

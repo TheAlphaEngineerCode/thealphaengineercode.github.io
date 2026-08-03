@@ -23,8 +23,8 @@
   paste here. It is not derived from index.html, so editing this file does not
   move it.
 -->
-<link rel="stylesheet" href="fonts/fonts.css?v=41ba9062" />
-<link rel="stylesheet" href="style.css?v=41ba9062" />
+<link rel="stylesheet" href="fonts/fonts.css?v=d4c4e6e0" />
+<link rel="stylesheet" href="style.css?v=d4c4e6e0" />
 <link
   rel="icon"
   href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23241310'/%3E%3Cpath d='M6 11V6h5M26 11V6h-5M6 21v5h5M26 21v5h-5' fill='none' stroke='%23ffb703' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ff4438'/%3E%3C/svg%3E"
@@ -49,8 +49,9 @@
   systems with checkable numbers, and opens a repository or writes.
   FIRST VIEWPORT: Full-bleed WebGL offshore support vessel under a descending scan, an RPAS flying
   its orbit over the working deck; stencilled name at lower-left over the plate, positioning line
-  and thesis beneath, two actions on the amber button and the outline pair; three annotation
-  callouts anchored to real 3D points on the vessel. Scrolling flies the inspection pass: the
+  and thesis beneath, two actions on the amber button and the outline pair; two annotation
+  callouts anchored to real 3D points, each shown only while the reader is on the thing it
+  annotates — the name, or the RPAS itself. Scrolling flies the inspection pass: the
   camera descends from the overflight to the seabed, the waterline rises past the reader, and a
   depth gauge tracks the descent.
   FORM: Inspection plate — candidate 4 of the grounded list; seed key 828fe8c2.
@@ -163,17 +164,21 @@
     </div>
 
     <div class="callouts">
+      <!-- A-01 annotates the name, so it carries what the name is: the software
+           first, since that is the job being applied for, then the licences that
+           explain where the offshore half comes from. -->
       <div class="callout" data-anchor="0">
-        <span class="callout__id">A-01</span>
-        <span class="callout__text" data-i18n="callout.1">Piloto RPAS certificado · ANAC · DECEA · SARPAS</span>
+        <div class="callout__body">
+          <span class="callout__id">A-01</span>
+          <span class="callout__text" data-i18n="callout.1">Desenvolvedor de software · Python · TypeScript · IA e visão computacional</span>
+          <span class="callout__text" data-i18n="callout.1b">Piloto RPAS certificado · ANAC · DECEA · SARPAS</span>
+        </div>
       </div>
       <div class="callout" data-anchor="1">
-        <span class="callout__id">A-02</span>
-        <span class="callout__text" data-i18n="callout.2">Monitoramento aéreo e IA aplicada ao offshore</span>
-      </div>
-      <div class="callout" data-anchor="2">
-        <span class="callout__id">A-03</span>
-        <span class="callout__text" data-i18n="callout.3">6 sistemas públicos · CI verde</span>
+        <div class="callout__body">
+          <span class="callout__id">A-02</span>
+          <span class="callout__text" data-i18n="callout.2">Monitoramento aéreo e IA aplicada ao offshore</span>
+        </div>
       </div>
     </div>
 
@@ -641,6 +646,6 @@
   <p data-i18n="foot.note">Todo o código citado aqui é público e pode ser aberto</p>
 </footer>
 
-<script src="app.js?v=41ba9062"></script>
+<script src="app.js?v=d4c4e6e0"></script>
 </body>
 </html>
