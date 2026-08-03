@@ -76,9 +76,18 @@ telemetry for offshore — and a unified LinkedIn cover already merges them.
   tags stay in Portuguese: a crawler reads the markup once and never touches the
   switch, and Portuguese is the language this page is authored in.
 
-  One thing still deliberately does **not** match, and it is not an oversight to
-  be tidied up: the LinkedIn cover reads `SOFTWARE ENGINEER · OFFSHORE SYSTEMS`.
-  If the cover is ever redone, that is the line to reconcile.
+  The two GitHub profile banners followed on 03/08/2026: they read
+  `SOFTWARE & AI · TRUSTWORTHY SYSTEMS` (general) and
+  `SOFTWARE & AI · OFFSHORE SYSTEMS` (offshore), so the role reads the same
+  wherever a recruiter lands first. The prose under each banner, and the meta
+  description on this page, were rewritten in the same pass — a headline saying
+  one thing while the paragraph below it says another is worse than either line
+  alone.
+
+  One thing still does **not** match, and it is not an oversight to be tidied up
+  here: the LinkedIn cover reads `SOFTWARE ENGINEER · OFFSHORE SYSTEMS`. It is
+  the one surface outside this repository, so it moves by hand — that is the
+  line to reconcile when the cover is redone.
 - Principles already published as chips on the cover: `EVIDENCE-DRIVEN`,
   `OPERATIONS-FIRST`.
 - Two account identities that must not be blended into one brand:
