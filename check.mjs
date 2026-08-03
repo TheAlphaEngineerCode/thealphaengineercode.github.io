@@ -830,39 +830,49 @@ function readTrack(track, i) {
 
 const tracks = fleet ? fleet.track[0].map((_, i) => readTrack(fleet.track, i)) : [];
 const limits = fleet ? fleet.limits : { water: 0, camera: Infinity, half: 0 };
+
+/* Every line below reduces over `tracks`, and an empty reduction answers
+   whatever you want to hear: `Math.max()` of nothing is -Infinity, which clears
+   any ceiling, and `Math.min()` of nothing is Infinity, which clears any floor.
+   Lose the hook the scene exposes — rename it, or break the page before it is
+   installed — and four of these six would go green on a page with no fleet at
+   all. So they are gated on having really read one, the same way the cache
+   stamp has to count its tags instead of trusting `[].every()`. */
+const read = tracks.length > 0;
 const nearest = Math.min(...tracks.map((t) => t.near));
 const furthest = Math.max(...tracks.map((t) => t.far));
 const longestJump = Math.max(...tracks.map((t) => t.jump));
 const shortestRun = Math.min(...tracks.map((t) => t.run));
 const worstAim = Math.min(...tracks.map((t) => t.aim));
 
-note(!!fleet && tracks.length > 0, `the scene reports its fleet (${tracks.length} vessels)`);
+note(read, `the scene reports its fleet (${tracks.length} vessels)`);
 note(
-  furthest + limits.half <= limits.water,
+  read && furthest + limits.half <= limits.water,
   `no hull ever hangs off the edge of the water (${furthest.toFixed(1)} + ${limits.half} of ${limits.water})`
 );
 note(
-  nearest > limits.camera,
+  read && nearest > limits.camera,
   `and none can come between the camera and the subject (${nearest.toFixed(1)} against ${limits.camera})`
 );
 /* A circle is the reason there is no wrap to hide. One sample-to-sample step is
    a few tenths of a unit; anything near a hull length is a ship that vanished
    and reappeared, which is what a straight track across a finite sea does. */
 note(
-  longestJump < limits.half,
+  read && longestJump < limits.half,
   `every track closes on itself instead of restarting (longest step ${longestJump.toFixed(2)} of ${limits.half})`
 );
 note(
-  shortestRun > 20,
+  read && shortestRun > 20,
   `and they are under way, not parked (slowest covers ${shortestRun.toFixed(0)} units a lap)`
 );
-note(worstAim > 0.99, `every bow points the way its hull is going (${worstAim.toFixed(4)})`);
+note(read && worstAim > 0.99, `every bow points the way its hull is going (${worstAim.toFixed(4)})`);
 
 /* The other direction. A track that breaks each rule has to be caught by the
-   same reading, or the five lines above are proving nothing about anything. */
-const adrift = fleet
-  ? fleet.track.map((frame, n) => [
-      // sails out past the water, and jumps back to the start halfway round
+   same reading, or the five lines above are proving nothing about anything.
+   Same sample count as the real walk, so the readings are comparable. */
+const adrift = tracks.length
+  ? fleet.track.map((_, n) => [
+      // sails out past the water, and jumps back to the start every other sample
       { x: limits.water * (n % 2 ? 0.2 : 0.99), z: 0, ry: 0 },
       // steams astern: heading held while the hull moves the other way
       { x: 40 + n * 0.3, z: 12, ry: Math.PI }

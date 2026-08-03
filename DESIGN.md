@@ -260,7 +260,8 @@ offset by their own phase, so no two hulls meet the swell — or flash their bea
 struck is an event, a whole horizon rolling with it is an earthquake, and a ping
 that reaches the entire fleet at once has stopped meaning distance. They get the
 plain wireframe pass without the ghost, since nobody is being shown the frames
-inside a hull half a kilometre off.
+inside a hull three hundred metres off — the tracks run 160 m to 320 m out on the
+scene's own `METRES_PER_UNIT`.
 
 **One pointer, two readings.** The reticle wants an impossible position until a
 real pointer arrives, so nothing glows; the camera parallax and the RPAS lead want

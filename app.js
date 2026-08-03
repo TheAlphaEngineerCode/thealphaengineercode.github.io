@@ -1812,14 +1812,14 @@
 
     /* The fleet again, in line. One pass, not two: the ghost pass is there so
        the reader can see the frames inside the hull they are being shown, and
-       nobody is being shown a hull half a kilometre off.
+       nobody is being shown the frames inside a hull three hundred metres off.
 
        uPing goes off for them. The ring is measured against the vertex before
        its matrix, so every one of these would light as though it were moored
        where the subject is — a ping that reaches the whole fleet at once is a
        ping that has stopped meaning distance. */
     gl.uniform1f(L.uPingR, -1);
-    for (n = 0; n < TRAFFIC.length; n++) {
+    for (var n = 0; n < TRAFFIC.length; n++) {
       gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
       gl.uniform1f(L.uTime, live + TRAFFIC[n].ph);
       gl.uniform1f(L.uKick, 0);
