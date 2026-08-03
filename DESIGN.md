@@ -235,6 +235,33 @@ since the only thing holding this one up is its own rotors. 900 sediment points
 drift upward through the water column in a points program, amber above the
 waterline and cyan below.
 
+**The subject is not alone on the water.** Four more vessels work the same field,
+and they are **the same vertices under another matrix** — the hull is a contiguous
+range at the head of both buffers (`SHIP_LINES`, `SHIP_SOLID`), so a second ship
+costs a matrix and nothing else. There is no second hull to keep in step with the
+first, which is the only version of this that survives the next change to the
+deckhouse. Anything added below that mark in the source belongs to the world, not
+to a ship, so new vessel structure goes above it.
+
+Each one steams **its own slow circle**, because a lap never has to be teleported
+back to its start and a pop at the far end of a straight track is the one thing
+that would give the whole scene away. Two limits hold the fleet: no track comes
+inside the furthest the camera ever stands off (`CAM_FAR`), so nothing can cross in
+front of the subject; and no hull, at the far end of its track, hangs off the edge
+of the water (`EXT`) — which is why the sea grid widened when the fleet arrived.
+`check.mjs` walks a full lap of every track and holds both, plus the heading, and
+proves each reading against a track built to break it.
+
+Their bearings are laid **across the arc the camera actually looks into**, not
+evenly round the compass: spread by compass, two of them sit somewhere no reader
+will ever be, which is a fleet that fills nothing. They are drawn with the clock
+offset by their own phase, so no two hulls meet the swell — or flash their beacons
+— on the same beat, and with **no kick and no ping**: one hull rolling when it is
+struck is an event, a whole horizon rolling with it is an earthquake, and a ping
+that reaches the entire fleet at once has stopped meaning distance. They get the
+plain wireframe pass without the ghost, since nobody is being shown the frames
+inside a hull half a kilometre off.
+
 **One pointer, two readings.** The reticle wants an impossible position until a
 real pointer arrives, so nothing glows; the camera parallax and the RPAS lead want
 zero. Sharing the `[9, 9]` sentinel between them meant a page opened on a phone —

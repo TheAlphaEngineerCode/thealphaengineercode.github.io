@@ -770,6 +770,112 @@ note(still.shown, 'with motion reduced both labels stay readable, hover or not')
 note(still.clear, 'and they do not land on top of each other with no dodge left');
 note(still.inside, `both still sit inside the viewport in that state (${still.where.join(' | ')})`);
 
+/* --- the rest of the fleet, out on the water ---------------------------- */
+
+/* The other vessels are the one part of the scene a screenshot cannot judge:
+   what matters about them happens over minutes, off the edge of the frame, or
+   in the gap between two frames. So the scene hands over the arithmetic it
+   steams on and a full lap of every track is walked here.
+
+   Three ways a fleet like this goes wrong, and none of them look wrong in a
+   still: a hull sails past the edge of the water and floats over open black; a
+   ship comes between the camera and the vessel the page is about; a track runs
+   out and the ship is teleported back to its start. */
+console.log('\nfleet');
+
+await call('Page.navigate', { url: PAGE });
+await sleep(900);
+
+const STEP = 4; // seconds between samples
+const LAP = 1200; // long enough that the slowest track closes its circle
+const fleet = await evaluate(`(() => {
+  var c = document.getElementById('rig');
+  if (!c || !c.fleet) return null;
+  var out = { limits: c.fleet.limits, track: [] };
+  for (var t = 0; t <= ${LAP}; t += ${STEP}) out.track.push(c.fleet.at(t));
+  return out;
+})()`);
+
+/* One reading of a walked track: how close in and how far out it ever gets,
+   the longest jump between two samples, the distance covered, and how well the
+   bow agrees with the way the ship is actually going. Written as a function of
+   the samples so the same reading can be taken of a deliberately broken track
+   below — an assertion that has never been shown to fail is a decoration. */
+function readTrack(track, i) {
+  const at = (n) => track[n][i];
+  let near = Infinity;
+  let far = 0;
+  let jump = 0;
+  let run = 0;
+  let aim = 1;
+  for (let n = 0; n < track.length; n++) {
+    const p = at(n);
+    const range = Math.hypot(p.x, p.z);
+    near = Math.min(near, range);
+    far = Math.max(far, range);
+    if (n === 0) continue;
+    const q = at(n - 1);
+    const dx = p.x - q.x;
+    const dz = p.z - q.z;
+    const step = Math.hypot(dx, dz);
+    jump = Math.max(jump, step);
+    run += step;
+    // The bow is (cos ry, -sin ry); it should point the way the hull moved.
+    if (step > 1e-6) {
+      aim = Math.min(aim, (Math.cos(q.ry) * dx - Math.sin(q.ry) * dz) / step);
+    }
+  }
+  return { near, far, jump, run, aim };
+}
+
+const tracks = fleet ? fleet.track[0].map((_, i) => readTrack(fleet.track, i)) : [];
+const limits = fleet ? fleet.limits : { water: 0, camera: Infinity, half: 0 };
+const nearest = Math.min(...tracks.map((t) => t.near));
+const furthest = Math.max(...tracks.map((t) => t.far));
+const longestJump = Math.max(...tracks.map((t) => t.jump));
+const shortestRun = Math.min(...tracks.map((t) => t.run));
+const worstAim = Math.min(...tracks.map((t) => t.aim));
+
+note(!!fleet && tracks.length > 0, `the scene reports its fleet (${tracks.length} vessels)`);
+note(
+  furthest + limits.half <= limits.water,
+  `no hull ever hangs off the edge of the water (${furthest.toFixed(1)} + ${limits.half} of ${limits.water})`
+);
+note(
+  nearest > limits.camera,
+  `and none can come between the camera and the subject (${nearest.toFixed(1)} against ${limits.camera})`
+);
+/* A circle is the reason there is no wrap to hide. One sample-to-sample step is
+   a few tenths of a unit; anything near a hull length is a ship that vanished
+   and reappeared, which is what a straight track across a finite sea does. */
+note(
+  longestJump < limits.half,
+  `every track closes on itself instead of restarting (longest step ${longestJump.toFixed(2)} of ${limits.half})`
+);
+note(
+  shortestRun > 20,
+  `and they are under way, not parked (slowest covers ${shortestRun.toFixed(0)} units a lap)`
+);
+note(worstAim > 0.99, `every bow points the way its hull is going (${worstAim.toFixed(4)})`);
+
+/* The other direction. A track that breaks each rule has to be caught by the
+   same reading, or the five lines above are proving nothing about anything. */
+const adrift = fleet
+  ? fleet.track.map((frame, n) => [
+      // sails out past the water, and jumps back to the start halfway round
+      { x: limits.water * (n % 2 ? 0.2 : 0.99), z: 0, ry: 0 },
+      // steams astern: heading held while the hull moves the other way
+      { x: 40 + n * 0.3, z: 12, ry: Math.PI }
+    ])
+  : [];
+const bad = adrift.length ? [readTrack(adrift, 0), readTrack(adrift, 1)] : [];
+note(
+  bad.length === 2 && bad[0].far + limits.half > limits.water,
+  'the water limit still catches a hull that oversails it'
+);
+note(bad.length === 2 && bad[0].jump >= limits.half, 'and the jump reading still catches a track that restarts');
+note(bad.length === 2 && bad[1].aim < 0.99, 'and the heading reading still catches a ship steaming astern');
+
 /* --- the page on a machine that refuses WebGL --------------------------- */
 
 /* app.js returns the moment it cannot get a context, which is well before it

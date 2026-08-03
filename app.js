@@ -640,11 +640,25 @@
     }
   }
 
+  /* The vessel is finished here, and it is everything written so far — so the
+     other ships working this field are this same range of vertices drawn again
+     under another matrix, not a second hull to keep in step with this one.
+     Anything added below this line (sea, seabed, umbilical) belongs to the world
+     and must stay out of that range, so new vessel structure goes above it. */
+  var SHIP_LINES = pos.length / 3;
+  var SHIP_SOLID = sPos.length / 3;
+
+  /* The furthest the camera ever stands off the subject — portrait, where a
+     phone has no width to give away. Named because the fleet's tracks are laid
+     outside it: a ship that can get between the camera and the vessel the page
+     is about is a ship in the way. */
+  var CAM_FAR = 31;
+
   /* Sea surface. Wide enough that its own edge is never the horizon: from the
      door, at 210 m and obliquely, a 22-unit patch ended in mid-air with black
      beyond it. The distance fade in the fragment shader is what ends the mesh
      now, which is what a horizon actually is. */
-  var EXT = 60;
+  var EXT = 88;
   for (g = -EXT; g <= EXT + 0.01; g += 2.6) {
     line([g, WATER, -EXT], [g, WATER, EXT], 1);
     line([-EXT, WATER, g], [EXT, WATER, g], 1);
@@ -1413,6 +1427,76 @@
     return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1];
   }
 
+  /* --- the rest of the fleet ------------------------------------------ */
+
+  /* Other vessels working the same field, so the water around the subject is a
+     place where work is happening rather than an empty plate.
+
+     Each one steams its own slow circle: a lap never has to be teleported back
+     to its start, which a straight track across a finite sea does, and a pop at
+     the far end is the one thing that would give the whole scene away. The
+     track is a circle of radius `r` about a centre `d` out on bearing `c`, so
+     every ship on it stays between `d - r` and `d + r` from the subject — near
+     enough never crowds the vessel the page is about, far enough never sails
+     off the edge of the water (`EXT`). `check.mjs` holds both ends.
+
+     `ph` also offsets the clock they are drawn with, which is what keeps them
+     from heaving and flashing in unison: one swell for the whole sea, but no
+     two hulls meeting it on the same beat.
+
+     The bearings are not spread evenly round the compass — they are spread
+     across the arc the camera actually looks into, which at rest is centred
+     near 4.3 and swings down towards 3.2 as the descent turns the view. Three
+     tracks laid by the compass instead of by the frame put two ships somewhere
+     no reader will ever be, which is a fleet that fills nothing. */
+  var TRAFFIC = [
+    { d: 46, c: 3.05, r: 7, w: 0.03, dir: 1, ph: 0.0 },
+    { d: 58, c: 3.7, r: 8, w: 0.022, dir: -1, ph: 2.4 },
+    { d: 44, c: 4.35, r: 6, w: 0.038, dir: 1, ph: 4.9 },
+    { d: 68, c: 4.8, r: 9, w: 0.018, dir: -1, ph: 1.3 }
+  ];
+
+  /* Half the vessel's own length, off the station table rather than typed here,
+     because it is what decides whether a hull at the far end of a track hangs
+     over the edge of the water. */
+  var SHIP_HALF = STATIONS_HULL.reduce(function (m, s) {
+    return Math.max(m, Math.abs(s.x));
+  }, 0);
+
+  function trafficAt(v, time) {
+    var a = time * v.w * v.dir + v.ph;
+    // Heading is the tangent of the lap, taken off the velocity rather than
+    // worked out by hand, so a track laid the other way turns its bow round
+    // with it instead of steaming astern.
+    var hx = -Math.sin(a) * v.dir;
+    var hz = Math.cos(a) * v.dir;
+    return {
+      x: Math.cos(v.c) * v.d + Math.cos(a) * v.r,
+      z: Math.sin(v.c) * v.d + Math.sin(a) * v.r,
+      ry: -Math.atan2(hz, hx)
+    };
+  }
+
+  function trafficModel(v, time) {
+    var p = trafficAt(v, time);
+    return placement(p.x, 0, p.z, p.ry);
+  }
+
+  /* The scene hands the check the same arithmetic it steams on, and the two
+     limits that arithmetic has to respect. Sailing off the edge of the water,
+     crossing in front of the subject and jumping back to the start of a track
+     are all things a reader sees and a screenshot does not, so they are proved
+     against the tracks in force rather than against numbers copied into a test
+     that go stale the first time one of these is nudged. */
+  canvas.fleet = {
+    limits: { water: EXT, camera: CAM_FAR, half: SHIP_HALF },
+    at: function (time) {
+      return TRAFFIC.map(function (v) {
+        return trafficAt(v, time);
+      });
+    }
+  };
+
   /* --- callouts anchored to real points on the structure -------------- */
 
   /* Masthead and crane boom. Both are placed every frame but shown only while
@@ -1606,7 +1690,7 @@
        and the rest was empty ground; this brings it in until the hull spans the
        space left of the callouts. The portrait figure stays looser because a
        phone has no width to give away. */
-    var radius = (aspect < 1 ? 31 : 22) - dive * 6;
+    var radius = (aspect < 1 ? CAM_FAR : 22) - dive * 6;
     /* A sway, not a full orbit. Turning all the way round meant the vessel spent
        a good part of every cycle bow-on, where a 15-unit hull reads as a sliver
        and the frame empties out. Swaying ±24° about three-quarters keeps it
@@ -1680,6 +1764,20 @@
     bindSolid(solidPosBuf, solidNormBuf, solidKindBuf);
     gl.drawArrays(gl.TRIANGLES, 0, SOLID_VERTS);
 
+    /* The rest of the fleet, plated: the same vertices, one matrix each. They
+       are given the clock offset by their own phase and no kick at all — a
+       vessel struck on the beam here rolls, and one hull rolling is an event
+       while a whole horizon rolling with it is an earthquake. */
+    for (var n = 0; n < TRAFFIC.length; n++) {
+      gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
+      gl.uniform1f(S.uTime, live + TRAFFIC[n].ph);
+      gl.uniform1f(S.uKick, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, SHIP_SOLID);
+    }
+    gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mvp));
+    gl.uniform1f(S.uTime, live);
+    gl.uniform1f(S.uKick, kick);
+
     /* Hidden-line with a ghost. The plating stays in the depth buffer, so the
        wireframe is drawn twice off the same vertices: once for the edges the
        steel does not hide, and once — faintly, testing GREATER — for the frames
@@ -1711,6 +1809,26 @@
     gl.drawArrays(gl.LINES, 0, VERTS);
     gl.depthFunc(gl.LEQUAL);
     gl.uniform1f(L.uGhost, 1.0);
+
+    /* The fleet again, in line. One pass, not two: the ghost pass is there so
+       the reader can see the frames inside the hull they are being shown, and
+       nobody is being shown a hull half a kilometre off.
+
+       uPing goes off for them. The ring is measured against the vertex before
+       its matrix, so every one of these would light as though it were moored
+       where the subject is — a ping that reaches the whole fleet at once is a
+       ping that has stopped meaning distance. */
+    gl.uniform1f(L.uPingR, -1);
+    for (n = 0; n < TRAFFIC.length; n++) {
+      gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
+      gl.uniform1f(L.uTime, live + TRAFFIC[n].ph);
+      gl.uniform1f(L.uKick, 0);
+      gl.drawArrays(gl.LINES, 0, SHIP_LINES);
+    }
+    gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mvp));
+    gl.uniform1f(L.uTime, live);
+    gl.uniform1f(L.uKick, kick);
+    gl.uniform1f(L.uPingR, pingR);
 
     // the crane hoist, swinging on its wire
     hoistAt(live);
