@@ -892,7 +892,19 @@ note(bad.length === 2 && bad[1].aim < 0.99, 'and the heading reading still catch
    nobody takes the fleet for four of the page's own ship. Compared as squared
    distance in the same space the shader mixes in, since that is the space the
    difference is actually seen in. */
-const HERO_PAINT = [0.46, 0.23, 0.17]; // the primer in SOLID_FS, unliveried
+/* The subject's primer is read out of the shader rather than copied here. A
+   number typed into a test is a number that keeps agreeing with itself after the
+   thing it describes has moved — repaint the subject in SOLID_FS and a copy
+   would go on comparing the fleet against a colour nothing is wearing. */
+function heroPrimer() {
+  const m = readFileSync(resolve(HERE, 'app.js'), 'utf8').match(
+    /vec3 hull=vec3\(([\d.]+),([\d.]+),([\d.]+)\)/
+  );
+  if (!m) die('Não achei o primer do casco em SOLID_FS — o check precisa ser ajustado.');
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+const HERO_PAINT = heroPrimer();
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const paint = fleet && fleet.paint ? fleet.paint : [];
 let closestPair = Infinity;
@@ -911,10 +923,52 @@ note(
 );
 note(
   paint.length > 0 && closestToHero > 0.15,
-  `none of them wears the subject's primer (nearest ${closestToHero.toFixed(3)})`
+  `none of them wears the subject's primer (nearest ${closestToHero.toFixed(3)} from ${HERO_PAINT.join(', ')})`
 );
 // Paint is not a signal: the key on the page has to say so, in both languages.
 note(EN_KEYS.has('law.paint'), 'the colour key declares the livery in English too');
+
+/* And the reason all of this is worth drawing: it has to be somewhere a reader
+   can see. Two of these tracks were laid on an arc worked out on paper and both
+   sat off the side of the frame permanently — every limit above was green while
+   half the fleet was painted for nobody. The scene projects a lap through the
+   camera as it stands, and each vessel has to pass through the frame. */
+const framed = await evaluate(`(() => {
+  var c = document.getElementById('rig');
+  if (!c || !c.fleet || !c.fleet.screenAt) return null;
+  var view = c.fleet.viewport();
+  var count = c.fleet.paint.length;
+  var inside = [];
+  for (var i = 0; i < count; i++) inside.push(0);
+  var samples = 0;
+  for (var t = 0; t <= 900; t += 6) {
+    var shot = c.fleet.screenAt(t);
+    if (!shot) return null;
+    samples++;
+    for (var n = 0; n < shot.length; n++) {
+      var p = shot[n];
+      if (p && p[0] >= 0 && p[0] <= view[0] && p[1] >= 0 && p[1] <= view[1]) inside[n]++;
+    }
+  }
+  return { view: view, inside: inside, samples: samples };
+})()`);
+
+const share = framed ? framed.inside.map((n) => n / framed.samples) : [];
+const loneliest = share.length ? Math.min(...share) : 0;
+note(!!framed && share.length === tracks.length, `the scene can say where its fleet lands (${share.length} of ${tracks.length})`);
+note(
+  share.length > 0 && loneliest > 0.2,
+  `every vessel spends real time inside the frame (${share.map((s) => Math.round(s * 100) + '%').join(', ')})`
+);
+// The reading has to be able to fail: a point behind the camera is nobody's ship.
+note(
+  await evaluate(`(() => {
+    var c = document.getElementById('rig');
+    var view = c.fleet.viewport();
+    return c.fleet.screenAt(0).every(function (p) { return p && p[0] > -1e5 && p[0] < 1e5; }) && view[0] > 0;
+  })()`),
+  'and the projection returns real screen coordinates, not a placeholder'
+);
 // And the reading has to be able to fail, or the three lines above are decoration.
 note(apart(HERO_PAINT, [0.46, 0.23, 0.17]) === 0, 'the colour reading still calls two identical paints identical');
 

@@ -278,9 +278,23 @@ comes down in the same frame it went up, too: the subject is drawn *before* the
 fleet loop, so a flag left standing is the page's own vessel wearing the last
 ship's paint from the second frame on — right on load, wrong ever after.
 
-Their bearings are laid **across the arc the camera actually looks into**, not
-evenly round the compass: spread by compass, two of them sit somewhere no reader
-will ever be, which is a fleet that fills nothing. They are drawn with the clock
+Their bearings are **placed by projecting them and reading where they came out**,
+which took two wrong methods to arrive at. Spread evenly round the compass, two of
+four sat where the camera never looks. Spread across an arc estimated from the
+field of view, two still landed off the sides — x = −211 and x = 1738 in a
+1440-wide window, painted for nobody, while every other limit stayed green. It is
+the same lesson the camera radius learned: **framing is only ever calibrated
+against a view that has been proved real.** `check.mjs` now walks a lap through the
+live matrix and holds that each vessel really does pass through the frame, so the
+next nudge to a bearing cannot quietly push one of them out of the world again.
+
+The whole fleet also takes the **same range lift the subject gets** during the
+approach. Only the subject had it at first, and the result was the defect that
+found this whole family: from up on the chart the water was empty, and then it was
+not. A correction that exists because things fade with range has to reach
+everything that is far away, not only the thing being flown to.
+
+They are drawn with the clock
 offset by their own phase, so no two hulls meet the swell — or flash their beacons
 — on the same beat, and with **no kick and no ping**: one hull rolling when it is
 struck is an event, a whole horizon rolling with it is an earthquake, and a ping

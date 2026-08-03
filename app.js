@@ -1480,11 +1480,15 @@
      from heaving and flashing in unison: one swell for the whole sea, but no
      two hulls meeting it on the same beat.
 
-     The bearings are not spread evenly round the compass — they are spread
-     across the arc the camera actually looks into, which at rest is centred
-     near 4.3 and swings down towards 3.2 as the descent turns the view. Three
-     tracks laid by the compass instead of by the frame put two ships somewhere
-     no reader will ever be, which is a fleet that fills nothing.
+     The bearings are not spread round the compass, and they are not spread by
+     the arc worked out on paper either — that was the first mistake and then
+     the second. Laid by the compass, two of four sat where the camera never
+     looks. Laid by an arc estimated from the field of view, two still landed
+     off the sides of the frame: x = -211 and x = 1738 in a 1440-wide window,
+     painted for nobody. These four were placed by projecting them and reading
+     where they came out, which is the only method that has worked here — the
+     same lesson the camera radius learned. `check.mjs` walks a lap through the
+     live matrix and holds that each one really does pass through the frame.
 
      Each carries her own paint. Owners paint hulls, and four vessels in one
      colour is one vessel drawn four times — which is exactly what these are, so
@@ -1494,10 +1498,10 @@
      read in, and the page's colour key carries a row saying so. The palest one
      is furthest out, where anything darker stops arriving at all. */
   var TRAFFIC = [
-    { d: 46, c: 3.05, r: 7, w: 0.03, dir: 1, ph: 0.0, paint: [0.12, 0.2, 0.36] },
-    { d: 58, c: 3.7, r: 8, w: 0.022, dir: -1, ph: 2.4, paint: [0.13, 0.14, 0.16] },
-    { d: 44, c: 4.35, r: 6, w: 0.038, dir: 1, ph: 4.9, paint: [0.13, 0.28, 0.19] },
-    { d: 68, c: 4.8, r: 9, w: 0.018, dir: -1, ph: 1.3, paint: [0.3, 0.32, 0.33] }
+    { d: 46, c: 3.4, r: 7, w: 0.03, dir: 1, ph: 0.0, paint: [0.12, 0.2, 0.36] },
+    { d: 58, c: 3.98, r: 8, w: 0.022, dir: -1, ph: 2.4, paint: [0.13, 0.14, 0.16] },
+    { d: 44, c: 4.22, r: 6, w: 0.038, dir: 1, ph: 4.9, paint: [0.13, 0.28, 0.19] },
+    { d: 68, c: 4.52, r: 9, w: 0.018, dir: -1, ph: 1.3, paint: [0.3, 0.32, 0.33] }
   ];
 
   /* Half the vessel's own length, off the station table rather than typed here,
@@ -1541,7 +1545,24 @@
     },
     paint: TRAFFIC.map(function (v) {
       return v.paint;
-    })
+    }),
+    /* Where a lap would land on screen, through the camera as it stands right
+       now. A track can satisfy every limit above and still be painted where
+       nobody will ever look — two of these were, laid by an arc I estimated
+       instead of measured, and the page shipped a fleet half of which was off
+       the side of the frame for good. Mixing a future position with the present
+       camera is the question worth asking: does this track pass through the
+       frame at all from where the reader is standing. */
+    screenAt: function (time) {
+      if (!lastMVP) return null;
+      return TRAFFIC.map(function (v) {
+        var p = trafficAt(v, time);
+        return project([p.x, WATER + 2, p.z], lastMVP, W, H);
+      });
+    },
+    viewport: function () {
+      return [W, H];
+    }
   };
 
   /* --- callouts anchored to real points on the structure -------------- */
@@ -1579,6 +1600,9 @@
   var scrollEased = 0;
   var pingAt = -1;
   var pingOrigin = [0, WATER, 0];
+  // The frame's own matrix, kept so the scene can answer where a thing would
+  // land on screen without a second, drifting copy of the camera.
+  var lastMVP = null;
   var station = -1;
   var stationLang = '';
   var lastPct = -1;
@@ -1819,7 +1843,10 @@
       gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
       gl.uniform1f(S.uTime, live + TRAFFIC[n].ph);
       gl.uniform1f(S.uKick, 0);
-      gl.uniform3fv(S.uLivery, new Float32Array(TRAFFIC[n].paint));
+      // The paint never changes, so it goes straight across — wrapping a fixed
+      // three-number array in a new Float32Array every vessel, every program,
+      // every frame is 480 throwaway arrays a second to say the same thing.
+      gl.uniform3fv(S.uLivery, TRAFFIC[n].paint);
       gl.uniform1f(S.uLiveried, 1);
       gl.drawArrays(gl.TRIANGLES, 0, SHIP_SOLID);
     }
@@ -1855,14 +1882,16 @@
     /* Everything fades with range in the fragment shader, which is right at
        reading distance and wrong at chart altitude — the approach would open on
        an empty frame. uGhost is already a straight multiplier on the line alpha,
-       so lifting it is the whole correction. */
-    gl.uniform1f(L.uGhost, introPlaying ? 1 + (1 - introK) * 1.7 : 1.0);
+       so lifting it is the whole correction. Held in a variable because it is
+       the whole fleet's correction too: lift only the subject and the water
+       around it is empty from up there and then suddenly is not. */
+    var reach = introPlaying ? 1 + (1 - introK) * 1.7 : 1.0;
+    gl.uniform1f(L.uGhost, reach);
     gl.drawArrays(gl.LINES, 0, VERTS);
     gl.depthFunc(gl.GREATER);
     gl.uniform1f(L.uGhost, 0.22);
     gl.drawArrays(gl.LINES, 0, VERTS);
     gl.depthFunc(gl.LEQUAL);
-    gl.uniform1f(L.uGhost, 1.0);
 
     /* The fleet again, in line. One pass, not two: the ghost pass is there so
        the reader can see the frames inside the hull they are being shown, and
@@ -1872,12 +1901,13 @@
        its matrix, so every one of these would light as though it were moored
        where the subject is — a ping that reaches the whole fleet at once is a
        ping that has stopped meaning distance. */
+    gl.uniform1f(L.uGhost, reach);
     gl.uniform1f(L.uPingR, -1);
     for (var n = 0; n < TRAFFIC.length; n++) {
       gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
       gl.uniform1f(L.uTime, live + TRAFFIC[n].ph);
       gl.uniform1f(L.uKick, 0);
-      gl.uniform3fv(L.uLivery, new Float32Array(TRAFFIC[n].paint));
+      gl.uniform3fv(L.uLivery, TRAFFIC[n].paint);
       gl.uniform1f(L.uLiveried, 1);
       gl.drawArrays(gl.LINES, 0, SHIP_LINES);
     }
@@ -1885,6 +1915,7 @@
     gl.uniform1f(L.uTime, live);
     gl.uniform1f(L.uKick, kick);
     gl.uniform1f(L.uPingR, pingR);
+    gl.uniform1f(L.uGhost, 1.0);
     gl.uniform1f(L.uLiveried, 0);
 
     // the crane hoist, swinging on its wire
@@ -1960,6 +1991,7 @@
     gl.vertexAttribPointer(D.aSeed, 1, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.POINTS, 0, PARTICLES);
 
+    lastMVP = mvp;
     updateTargets(mvp);
     updateInstruments(t, dive, mvp);
 
