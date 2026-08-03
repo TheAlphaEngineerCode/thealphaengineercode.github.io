@@ -52,6 +52,7 @@
     'law.red': 'engineering channel',
     'law.cyan': 'offshore channel',
     'law.green': 'in service',
+    'law.paint': 'painted hull · not a reading',
     'rec.open': 'Open repository',
     'rec.license': 'licence',
     'rec.limits': 'Declared limits',
@@ -1120,16 +1121,37 @@
     'vNear=1.0-smoothstep(0.0,0.20,distance(ndc,uPointer));' +
     '}';
 
+  /* Livery. The subject is red-oxide primer and always will be; the rest of the
+     fleet is painted, because a field where every hull is the same colour is a
+     field of copies of one ship. The flag says whether a livery was handed over
+     — the colour itself only ever means a colour, and this scene has been bitten
+     before by a value doing double duty as "not set yet". With the flag down the
+     arithmetic below is exactly what it was, so the subject cannot drift.
+
+     Paint reaches the shell and the structure and stops there: navigation
+     beacons, the sea, the seabed and the scan glow are readings, and a reading
+     does not change colour because of who owns the vessel. */
+  var LIVERY =
+    'uniform vec3 uLivery;uniform float uLiveried;';
+
   var LINE_FS =
     'precision mediump float;' +
     'varying float vGlow;varying float vKind;varying float vDepth;varying float vWet;' +
     'varying float vPing;varying float vNear;varying float vBeacon;' +
     'uniform float uGhost;' +
+    LIVERY +
     'void main(){' +
     'vec3 steel=vec3(0.86,0.62,0.52);' +
     'vec3 wet=vec3(0.36,0.72,0.92);' +
     'vec3 sea=vec3(0.28,0.60,0.80);' +
     'vec3 top=vec3(1.0,0.36,0.28);' +
+    // The drawing over the plate, lifted out of the paint so it still reads as a
+    // line at three hundred metres. Shell a shade under the structure, the same
+    // relation the primer and the topside red already have.
+    'if(uLiveried>0.5){' +
+    'steel=clamp(uLivery*1.9,0.0,1.0);' +
+    'top=clamp(uLivery*2.7,0.0,1.0);' +
+    '}' +
     'vec3 bed=vec3(0.30,0.45,0.55);' +
     'vec3 base=mix(steel,wet,vWet);' +
     'if(vKind>0.5&&vKind<1.5)base=sea;' +
@@ -1195,11 +1217,21 @@
     'precision mediump float;' +
     'varying float vKind;varying float vShade;varying float vDepth;varying float vWet;' +
     'varying float vGlow;' +
+    LIVERY +
     'void main(){' +
     // Painted steel: red-oxide primer above the waterline, antifouling below.
     'vec3 hull=vec3(0.46,0.23,0.17);' +
     'vec3 boot=vec3(0.30,0.13,0.12);' +
     'vec3 house=vec3(0.40,0.34,0.31);' +
+    /* The shell takes the paint; the antifouling under the waterline does not,
+       because it is chosen for what grows on it and comes out the same dark red
+       on every hull afloat. The deckhouse only leans towards the livery — a
+       superstructure is painted near-white on a working ship, whatever the
+       owner's colour on the shell below it. */
+    'if(uLiveried>0.5){' +
+    'hull=uLivery;' +
+    'house=mix(uLivery,vec3(0.64,0.65,0.66),0.72);' +
+    '}' +
     'vec3 base=mix(hull,boot,vWet);' +
     'if(vKind>1.5&&vKind<2.5)base=house;' +
     // Subsea steel: silt-covered and cold, never the painted red of the topsides.
@@ -1298,7 +1330,9 @@
     uPing: gl.getUniformLocation(lineProg, 'uPing'),
     uPingR: gl.getUniformLocation(lineProg, 'uPingR'),
     uPointer: gl.getUniformLocation(lineProg, 'uPointer'),
-    uGhost: gl.getUniformLocation(lineProg, 'uGhost')
+    uGhost: gl.getUniformLocation(lineProg, 'uGhost'),
+    uLivery: gl.getUniformLocation(lineProg, 'uLivery'),
+    uLiveried: gl.getUniformLocation(lineProg, 'uLiveried')
   };
 
   var D = {
@@ -1317,7 +1351,9 @@
     uWater: gl.getUniformLocation(solidProg, 'uWater'),
     uTime: gl.getUniformLocation(solidProg, 'uTime'),
     uKick: gl.getUniformLocation(solidProg, 'uKick'),
-    uScan: gl.getUniformLocation(solidProg, 'uScan')
+    uScan: gl.getUniformLocation(solidProg, 'uScan'),
+    uLivery: gl.getUniformLocation(solidProg, 'uLivery'),
+    uLiveried: gl.getUniformLocation(solidProg, 'uLiveried')
   };
 
   var solidPosBuf = buffer(sPos);
@@ -1448,12 +1484,20 @@
      across the arc the camera actually looks into, which at rest is centred
      near 4.3 and swings down towards 3.2 as the descent turns the view. Three
      tracks laid by the compass instead of by the frame put two ships somewhere
-     no reader will ever be, which is a fleet that fills nothing. */
+     no reader will ever be, which is a fleet that fills nothing.
+
+     Each carries her own paint. Owners paint hulls, and four vessels in one
+     colour is one vessel drawn four times — which is exactly what these are, so
+     the paint is the only thing left to say otherwise. They are shell colours,
+     not signals: the greens and blues here are the muted paints a working hull
+     is actually finished in, kept well under the amber and red the subject is
+     read in, and the page's colour key carries a row saying so. The palest one
+     is furthest out, where anything darker stops arriving at all. */
   var TRAFFIC = [
-    { d: 46, c: 3.05, r: 7, w: 0.03, dir: 1, ph: 0.0 },
-    { d: 58, c: 3.7, r: 8, w: 0.022, dir: -1, ph: 2.4 },
-    { d: 44, c: 4.35, r: 6, w: 0.038, dir: 1, ph: 4.9 },
-    { d: 68, c: 4.8, r: 9, w: 0.018, dir: -1, ph: 1.3 }
+    { d: 46, c: 3.05, r: 7, w: 0.03, dir: 1, ph: 0.0, paint: [0.12, 0.2, 0.36] },
+    { d: 58, c: 3.7, r: 8, w: 0.022, dir: -1, ph: 2.4, paint: [0.13, 0.14, 0.16] },
+    { d: 44, c: 4.35, r: 6, w: 0.038, dir: 1, ph: 4.9, paint: [0.13, 0.28, 0.19] },
+    { d: 68, c: 4.8, r: 9, w: 0.018, dir: -1, ph: 1.3, paint: [0.3, 0.32, 0.33] }
   ];
 
   /* Half the vessel's own length, off the station table rather than typed here,
@@ -1494,7 +1538,10 @@
       return TRAFFIC.map(function (v) {
         return trafficAt(v, time);
       });
-    }
+    },
+    paint: TRAFFIC.map(function (v) {
+      return v.paint;
+    })
   };
 
   /* --- callouts anchored to real points on the structure -------------- */
@@ -1772,11 +1819,18 @@
       gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
       gl.uniform1f(S.uTime, live + TRAFFIC[n].ph);
       gl.uniform1f(S.uKick, 0);
+      gl.uniform3fv(S.uLivery, new Float32Array(TRAFFIC[n].paint));
+      gl.uniform1f(S.uLiveried, 1);
       gl.drawArrays(gl.TRIANGLES, 0, SHIP_SOLID);
     }
+    /* Back to the subject. The flag has to come down here and not merely be
+       left to the next frame: the subject is drawn before this loop, so a flag
+       still up is the page's own vessel wearing the last ship's paint from the
+       second frame onwards — right on load, wrong ever after. */
     gl.uniformMatrix4fv(S.uMVP, false, new Float32Array(mvp));
     gl.uniform1f(S.uTime, live);
     gl.uniform1f(S.uKick, kick);
+    gl.uniform1f(S.uLiveried, 0);
 
     /* Hidden-line with a ghost. The plating stays in the depth buffer, so the
        wireframe is drawn twice off the same vertices: once for the edges the
@@ -1823,12 +1877,15 @@
       gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mul(mvp, trafficModel(TRAFFIC[n], live))));
       gl.uniform1f(L.uTime, live + TRAFFIC[n].ph);
       gl.uniform1f(L.uKick, 0);
+      gl.uniform3fv(L.uLivery, new Float32Array(TRAFFIC[n].paint));
+      gl.uniform1f(L.uLiveried, 1);
       gl.drawArrays(gl.LINES, 0, SHIP_LINES);
     }
     gl.uniformMatrix4fv(L.uMVP, false, new Float32Array(mvp));
     gl.uniform1f(L.uTime, live);
     gl.uniform1f(L.uKick, kick);
     gl.uniform1f(L.uPingR, pingR);
+    gl.uniform1f(L.uLiveried, 0);
 
     // the crane hoist, swinging on its wire
     hoistAt(live);

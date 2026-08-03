@@ -60,6 +60,14 @@ Because no colour on this page is decorative, the law is printed on the page, as
 | `--red` | engineering channel | `record--engineering` accents and IDs |
 | `--cyan` | offshore channel | `record--offshore` accents, and everything below the waterline |
 | `--green` | in service | the state lamp on a record whose work is shipped |
+| the four liveries | **nothing** — paint, not a reading | the hulls of the other vessels in the scene |
+
+The last row is the odd one, and it earns its place by declaring an absence. The
+other vessels on the water are painted the colours working hulls are painted in,
+and one of them is green — without a row saying paint is not a reading, a reader
+who has just learned that green means *in service* is entitled to go looking for
+the boat that is in service. Its swatch is four hard quadrants rather than one
+square or a blended gradient: a set, legibly a set, at 9px.
 
 The key is the contract: a colour used for anything not in this table is a bug. It
 also means the state lamp needs no caption of its own — `.record__status` carries
@@ -251,6 +259,24 @@ front of the subject; and no hull, at the far end of its track, hangs off the ed
 of the water (`EXT`) — which is why the sea grid widened when the fleet arrived.
 `check.mjs` walks a full lap of every track and holds both, plus the heading, and
 proves each reading against a track built to break it.
+
+**Each one is painted.** Four hulls in one colour is one hull drawn four times,
+which is literally what these are — so the paint is the only thing left to say
+otherwise. Navy, charcoal, green and a pale grey: the muted shell colours a working
+hull is finished in, kept well under the amber and red the subject is read in, and
+the palest is furthest out because anything darker stops arriving at that range. It
+reaches the shell and the structure and stops: the antifouling under the waterline
+is the same dark red on every hull afloat, the deckhouse only leans towards the
+livery, and the navigation beacons do not change colour for anybody — a reading is
+not repainted because of who owns the vessel.
+
+A **flag** says whether a livery was handed over; the colour itself only ever means
+a colour. This scene has been bitten twice by a value doing double duty as "not set
+yet" — the `[9, 9]` pointer and the negative `introStart` — and with the flag down
+the shader arithmetic is exactly what it was, so the subject cannot drift. The flag
+comes down in the same frame it went up, too: the subject is drawn *before* the
+fleet loop, so a flag left standing is the page's own vessel wearing the last
+ship's paint from the second frame on — right on load, wrong ever after.
 
 Their bearings are laid **across the arc the camera actually looks into**, not
 evenly round the compass: spread by compass, two of them sit somewhere no reader

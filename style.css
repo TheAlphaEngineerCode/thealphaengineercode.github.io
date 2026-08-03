@@ -715,6 +715,13 @@ main > section:not(.hero) {
 .law [data-c='red'] i { background: var(--red); }
 .law [data-c='cyan'] i { background: var(--cyan); }
 .law [data-c='green'] i { background: var(--green); }
+/* The one swatch that is a set rather than a colour: the four liveries out on
+   the water. A single square here would read as one more meaning to learn, and a
+   blended gradient at 9px reads as a smudge — so it is four hard quadrants, one
+   per hull, which is the only version of this that survives being that small. */
+.law [data-c='paint'] i {
+  background: conic-gradient(#1f3459 0 25%, #22492f 0 50%, #4d5255 0 75%, #22242a 0);
+}
 
 .register {
   margin: 0;

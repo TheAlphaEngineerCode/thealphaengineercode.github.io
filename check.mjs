@@ -495,7 +495,7 @@ for (const vp of VIEWPORTS) {
     note(r.scrollWidth <= r.clientWidth, `no horizontal scroll (${r.scrollWidth} ≤ ${r.clientWidth})`);
     note(r.navOverflow <= 0, `nav fits without scrolling (overflows by ${r.navOverflow}px)`);
     note(r.lastNavLinkInside, 'the last nav link sits inside the bar, so focus cannot strand it');
-    note(r.lawItems === 5, `colour key has five entries (${r.lawItems})`);
+    note(r.lawItems === 6, `colour key has six entries (${r.lawItems})`);
     note(r.lawLabelled, 'colour key carries an accessible name');
     note(r.lawEmpty === 0, `colour key rendered (${r.lawEmpty} empty entries)`);
     note(r.details === 6, `six declared limits as <details> (${r.details})`);
@@ -791,7 +791,7 @@ const LAP = 1200; // long enough that the slowest track closes its circle
 const fleet = await evaluate(`(() => {
   var c = document.getElementById('rig');
   if (!c || !c.fleet) return null;
-  var out = { limits: c.fleet.limits, track: [] };
+  var out = { limits: c.fleet.limits, paint: c.fleet.paint, track: [] };
   for (var t = 0; t <= ${LAP}; t += ${STEP}) out.track.push(c.fleet.at(t));
   return out;
 })()`);
@@ -885,6 +885,38 @@ note(
 );
 note(bad.length === 2 && bad[0].jump >= limits.half, 'and the jump reading still catches a track that restarts');
 note(bad.length === 2 && bad[1].aim < 0.99, 'and the heading reading still catches a ship steaming astern');
+
+/* The paint. Four hulls in one colour is one hull drawn four times, which is
+   what these literally are — so the liveries have to be far enough apart to
+   read as different vessels, and far enough from the subject's red-oxide that
+   nobody takes the fleet for four of the page's own ship. Compared as squared
+   distance in the same space the shader mixes in, since that is the space the
+   difference is actually seen in. */
+const HERO_PAINT = [0.46, 0.23, 0.17]; // the primer in SOLID_FS, unliveried
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const paint = fleet && fleet.paint ? fleet.paint : [];
+let closestPair = Infinity;
+for (let a = 0; a < paint.length; a++) {
+  for (let b = a + 1; b < paint.length; b++) closestPair = Math.min(closestPair, apart(paint[a], paint[b]));
+}
+const closestToHero = Math.min(...paint.map((p) => apart(p, HERO_PAINT)));
+
+note(
+  paint.length === tracks.length && paint.length > 0,
+  `every vessel out there carries her own paint (${paint.length} of ${tracks.length})`
+);
+note(
+  paint.length > 1 && closestPair > 0.1,
+  `and no two are the same colour (closest pair ${closestPair.toFixed(3)})`
+);
+note(
+  paint.length > 0 && closestToHero > 0.15,
+  `none of them wears the subject's primer (nearest ${closestToHero.toFixed(3)})`
+);
+// Paint is not a signal: the key on the page has to say so, in both languages.
+note(EN_KEYS.has('law.paint'), 'the colour key declares the livery in English too');
+// And the reading has to be able to fail, or the three lines above are decoration.
+note(apart(HERO_PAINT, [0.46, 0.23, 0.17]) === 0, 'the colour reading still calls two identical paints identical');
 
 /* --- the page on a machine that refuses WebGL --------------------------- */
 
