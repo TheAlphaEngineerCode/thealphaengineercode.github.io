@@ -484,7 +484,7 @@ for (const vp of VIEWPORTS) {
       `the tab follows the switch: ${r.title}`
     );
     note(
-      r.description.startsWith(lang === 'en' ? 'Software engineer' : 'Engenheiro'),
+      r.description.startsWith(lang === 'en' ? 'Software and AI' : 'Engenheiro de software e IA'),
       `the description follows it too (${r.description.slice(0, 28)}…)`
     );
     // og: is read once by a crawler that never clicks, so it stays authored.

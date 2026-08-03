@@ -175,8 +175,8 @@
   ];
 
   var DESC = {
-    pt: 'Engenheiro de software e piloto RPAS offshore certificado. Sistemas que mostram a evidência por trás da decisão — seis repositórios públicos, todos abertos para conferência.',
-    en: 'Software engineer and certified offshore RPAS pilot. Systems that expose the evidence behind the decision — six public repositories, all open to be checked.'
+    pt: 'Engenheiro de software e IA, piloto RPAS offshore certificado. Sistemas que mostram a evidência por trás da decisão — seis repositórios públicos, todos abertos para conferência.',
+    en: 'Software and AI engineer, certified offshore RPAS pilot. Systems that expose the evidence behind the decision — six public repositories, all open to be checked.'
   };
 
   /* The tab follows the switch, same as the description. The og: tags cannot —
