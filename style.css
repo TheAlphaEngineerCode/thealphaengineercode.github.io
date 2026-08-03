@@ -1462,6 +1462,324 @@ main > section:not(.hero) {
   }
 }
 
+/* ==========================================================================
+   The approach
+   A chart at altitude, laid over the same scene the page runs anyway. The
+   opacity is driven from the frame loop rather than from a keyframe, because
+   the flight down is timed in JS and two clocks for one move is one clock too
+   many. Everything below is decoration: it never takes a pointer, and the
+   markup is removed outright when the approach is not going to play.
+   ========================================================================== */
+/* Hidden until the page says otherwise, and that is not a detail: app.js returns
+   early when there is no WebGL context, long before it reaches the approach — and
+   it never runs at all with scripting off. Shown by default, the chart and the
+   door would sit over the whole site for ever on exactly the machines least able
+   to argue with them. */
+.gate,
+.intro {
+  display: none;
+}
+
+/* The door: one action and the language switch, over the live sea. The scene
+   behind it is parked at the top of the flight, so what shows through is the
+   mesh swelling at chart altitude — not the frame the approach exists to arrive
+   at. The scrim is only as dark as the type needs. */
+.is-gate .gate,
+.is-opening .gate {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  background: radial-gradient(80% 70% at 50% 45%, rgba(11, 16, 21, 0.18), rgba(9, 13, 17, 0.62));
+}
+
+/* Opening: the door thins out and widens over the flight that is already under
+   way beneath it, rather than being switched off between two frames. It stops
+   taking pointers the moment it starts going, so nothing lands on a door that
+   is no longer really there. */
+/* Not var(--ease). That curve is the page's usual snap-and-settle — it dumps
+   most of the change in the first 150ms, so a 0.65s dissolve measured 0.07
+   opacity a quarter of a second in and still read as a cut. A dissolve wants a
+   symmetric curve: the door has to be genuinely half there while the chart is
+   half there, or the two never overlap. */
+.is-opening .gate {
+  opacity: 0;
+  scale: 1.05;
+  pointer-events: none;
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.6, 1), scale 1s cubic-bezier(0.3, 0, 0.4, 1);
+}
+
+.is-opening .gate__start {
+  color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.3), 0 0 80px -4px rgba(255, 183, 3, 0.45);
+  scale: 1.14;
+  transition: color 0.5s ease-out, box-shadow 0.9s cubic-bezier(0.4, 0, 0.6, 1),
+    scale 1s cubic-bezier(0.3, 0, 0.4, 1);
+}
+
+/* The page underneath does not scroll while the door is shut: a reader who
+   scrolls here would start the flight already halfway down the descent.
+
+   On <html>, not on <body>. The body already carries overflow-x: hidden, and
+   the viewport only inherits its overflow from the body when the root's own is
+   visible — so the lock written there did nothing at all, and the check caught
+   it. Every state class in this build lives on the root for the same reason:
+   one host, no propagation rules to remember. */
+html.is-gate {
+  overflow: hidden;
+}
+
+.gate__mark {
+  position: absolute;
+  top: clamp(0.9rem, 2.4vw, 1.6rem);
+  left: var(--gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--amber);
+  font: 600 0.7rem/1 var(--mono);
+  letter-spacing: 0.14em;
+}
+
+.gate__mark .mark {
+  width: 22px;
+  height: 22px;
+}
+
+.gate .lang {
+  position: absolute;
+  top: clamp(0.9rem, 2.4vw, 1.6rem);
+  right: var(--gutter);
+}
+
+/* The one action on the page, drawn as an instrument rather than as a bar: a
+   ring you arm. The circle is the same reticle the cursor carries over the
+   scene, which is the only reason a round button belongs in a world built out
+   of straight welded plate. */
+.gate__start {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(10.5rem, 38vw, 13rem);
+  aspect-ratio: 1;
+  padding: 1.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(255, 183, 3, 0.2), rgba(16, 9, 7, 0.72) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.6), inset 0 0 26px -8px rgba(255, 183, 3, 0.9),
+    0 0 38px -10px rgba(255, 183, 3, 0.55);
+  color: var(--amber);
+  font: 600 clamp(0.5rem, 1.5vw, 0.6rem) / 1.7 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  transition: color 0.3s var(--ease), background 0.3s var(--ease), box-shadow 0.3s var(--ease),
+    scale 0.3s var(--ease);
+}
+
+/* Two rings, and neither is decoration for its own sake: one turns, so the
+   instrument reads as live, and one sweeps outward on the beat the masthead
+   beacon flashes at. */
+.gate__start::before,
+.gate__start::after {
+  content: '';
+  position: absolute;
+  inset: -0.75rem;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.gate__start::before {
+  border: 1px dashed rgba(255, 183, 3, 0.45);
+  animation: gate-orbit 16s linear infinite;
+}
+
+.gate__start::after {
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  animation: gate-sweep 2.6s var(--ease) infinite;
+}
+
+@keyframes gate-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes gate-sweep {
+  from {
+    scale: 0.94;
+    opacity: 0.8;
+  }
+  to {
+    scale: 1.3;
+    opacity: 0;
+  }
+}
+
+/* Hover only, deliberately not :focus-visible. Focus lands here on load so the
+   keyboard can open the door, and borrowing the armed look for that would mean
+   every reader meets a button already pressed. The global focus ring says it
+   without saying it twice. */
+.gate__start:hover {
+  color: #150b08;
+  background: radial-gradient(circle at 50% 38%, var(--amber), var(--amber-deep) 78%);
+  box-shadow: inset 0 0 0 1px var(--amber), 0 0 54px -8px rgba(255, 183, 3, 0.85);
+  scale: 1.03;
+}
+
+.gate__start:active {
+  scale: 0.99;
+}
+
+.is-intro .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow: hidden;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.1rem;
+  background: radial-gradient(115% 85% at 50% 46%, rgba(10, 15, 19, 0.5), rgba(8, 12, 16, 0.93));
+}
+
+/* Chart squares, drifting: a chart under a moving aircraft is never still. */
+.intro__grid {
+  position: absolute;
+  inset: -12%;
+  background-image: repeating-linear-gradient(
+      0deg,
+      rgba(125, 211, 252, 0.16) 0 1px,
+      transparent 1px 68px
+    ),
+    repeating-linear-gradient(90deg, rgba(125, 211, 252, 0.16) 0 1px, transparent 1px 68px),
+    repeating-linear-gradient(0deg, rgba(125, 211, 252, 0.3) 0 1px, transparent 1px 340px),
+    repeating-linear-gradient(90deg, rgba(125, 211, 252, 0.3) 0 1px, transparent 1px 340px);
+  animation: chart-drift 24s linear infinite;
+}
+
+@keyframes chart-drift {
+  to {
+    translate: -68px -68px;
+  }
+}
+
+/* The fix: where the vessel is, before you can see that it is a vessel. */
+.intro__fix {
+  position: absolute;
+  width: clamp(84px, 12vw, 148px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 183, 3, 0.75);
+  border-radius: 50%;
+  animation: fix-pulse 1.9s var(--ease) infinite;
+}
+
+.intro__fix::before,
+.intro__fix::after {
+  content: '';
+  position: absolute;
+  inset: 50% -32% auto -32%;
+  height: 1px;
+  background: rgba(255, 183, 3, 0.55);
+}
+
+.intro__fix::after {
+  inset: -32% 50% -32% auto;
+  width: 1px;
+  height: auto;
+}
+
+@keyframes fix-pulse {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.55;
+  }
+  50% {
+    scale: 1.12;
+    opacity: 1;
+  }
+}
+
+.intro__read {
+  position: relative;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+.intro__read > b {
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: var(--amber);
+}
+
+.intro__read > span:last-child {
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-dim-steel);
+}
+
+.intro__alt {
+  font-size: 0.8rem;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.intro__alt b {
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+
+/* How much of the descent is behind you, on the same rule the dive bar uses. */
+.intro__bar {
+  position: relative;
+  width: min(320px, 46vw);
+  height: 2px;
+  background: rgba(125, 211, 252, 0.18);
+}
+
+.intro__bar i {
+  display: block;
+  height: 100%;
+  width: var(--approach, 0%);
+  background: linear-gradient(90deg, var(--cyan), var(--amber));
+}
+
+/* The page itself is held back until the approach lands, then assembles. */
+/* No transition on the way in: the class is set from the frame loop, a frame
+   after first paint, so an eased hide is the page visibly dimming itself in
+   front of the reader. It hides at once and only ever fades back.
+
+   The door needs the same rule as the flight. It was opaque plate once and did
+   not, and the moment the plate became the live sea the page underneath came
+   with it — two marks, two language switches, and the hero read through the
+   scrim. State that hides content belongs to both states or to neither. */
+.is-gate main,
+.is-gate .topbar,
+.is-intro main,
+.is-intro .topbar {
+  opacity: 0;
+  transition: none;
+}
+
+main,
+.topbar {
+  transition: opacity 0.9s var(--ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

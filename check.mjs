@@ -307,6 +307,15 @@ const VIEWPORTS = [
   { label: '390', width: 390, height: 844, mobile: true }
 ];
 
+// Filled on the first load only: the door and the flight happen once per tab.
+let gateShut = null;
+let gateLang = null;
+let approachMidFlight = null;
+
+// Read off the dictionary rather than retyped here: the assertion has to follow
+// the label if the label is ever reworded, or it becomes a spelling test.
+const EN_LABEL = (readFileSync(resolve(HERE, 'app.js'), 'utf8').match(/'gate\.start':\s*'([^']+)'/) || [])[1] || '';
+
 for (const vp of VIEWPORTS) {
   for (const lang of ['pt', 'en']) {
     consoleErrors.length = 0;
@@ -319,8 +328,93 @@ for (const vp of VIEWPORTS) {
     });
     await call('Page.navigate', { url: PAGE });
     await sleep(1800);
+
+    /* First load of the tab: the door is shut and nothing has moved yet. Both
+       the door and the flight behind it exist only on this one load — they are
+       shown once per session and delete their own markup — so this is the only
+       chance to catch either of them, and catching them is what stops the
+       assertions below from passing on a page where neither ever happened. */
+    if (gateShut === null) {
+      gateShut = await evaluate(`(() => {
+        var box = document.getElementById('gate');
+        var start = box && box.querySelector('.gate__start');
+        var main = document.querySelector('main');
+        return {
+          up: document.documentElement.classList.contains('is-gate') && !!box,
+          // A door has to be usable: unlike the chart, this one takes clicks.
+          pointer: box ? getComputedStyle(box).pointerEvents : 'gone',
+          langButtons: box ? box.querySelectorAll('.lang button[data-lang]').length : 0,
+          startFocused: !!start && document.activeElement === start,
+          flying: document.documentElement.classList.contains('is-intro'),
+          // Held back and out of the tab order, not merely invisible.
+          behindInert: !!main.inert
+        };
+      })()`);
+
+      /* Scrolling behind a shut door would start the flight already halfway
+         down the descent. Proving that takes a real wheel: overflow: hidden
+         stops a reader, not window.scrollTo, so a scripted scroll passes
+         whether the lock is there or not — as an earlier version of this
+         assertion cheerfully did. */
+      if (gateShut.up) {
+        await call('Input.dispatchMouseEvent', {
+          type: 'mouseWheel',
+          x: Math.round(vp.width / 2),
+          y: Math.round(vp.height / 2),
+          deltaX: 0,
+          deltaY: 400
+        });
+        await sleep(250);
+        gateShut.scrollLocked = (await evaluate('window.scrollY')) === 0;
+        await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
+      }
+    }
+
+    /* The point of putting the switch on the door is that the choice lands
+       before anything starts. Prove it there: flip to English on the door and
+       the door's own label has to change with the document, not on arrival. */
+    if (gateLang === null && gateShut && gateShut.up) {
+      gateLang = await evaluate(`(() => {
+        var box = document.getElementById('gate');
+        var start = box.querySelector('.gate__start');
+        box.querySelector('.lang button[data-lang="en"]').click();
+        var out = {
+          label: start.textContent.trim(),
+          doc: document.documentElement.lang,
+          pressed: box.querySelector('.lang button[data-lang="en"]').getAttribute('aria-pressed')
+        };
+        // Hand the pass back the page it expected to find.
+        box.querySelector('.lang button[data-lang="pt"]').click();
+        out.reversible = document.documentElement.lang;
+        return out;
+      })()`);
+    }
+
+    /* Open the door, then catch the flight it releases. The wait covers the
+       dissolve: the door hands over across a second rather than in one frame, so
+       asking whether it is gone any sooner than that asks the wrong question. */
+    await evaluate(`(document.querySelector('.gate__start') || { click: function () {} }).click()`);
+    await sleep(1300);
+
+    if (approachMidFlight === null) {
+      approachMidFlight = await evaluate(`(() => {
+        var box = document.getElementById('intro');
+        var main = document.querySelector('main');
+        return {
+          playing: document.documentElement.classList.contains('is-intro') && !!box,
+          // Decoration over live content: it must never be able to eat a click.
+          pointer: box ? getComputedStyle(box).pointerEvents : 'gone',
+          gateGone: !document.getElementById('gate') && !main.inert
+        };
+      })()`);
+    }
+
+    /* Clicking the language switch also cuts the approach short, which is the
+       point of it — any reach for the page ends the flight. Wait out the whole
+       handover before asserting: a 420ms tail on the camera, then the 0.9s the
+       held-back content takes to fade back in. */
     await evaluate(`document.querySelector('.lang button[data-lang="${lang}"]').click()`);
-    await sleep(200);
+    await sleep(1500);
 
     const r = await evaluate(`(() => {
       var law = document.querySelectorAll('.law li');
@@ -369,7 +463,15 @@ for (const vp of VIEWPORTS) {
           };
         })(),
         displayFont: getComputedStyle(document.querySelector('.hero__name')).fontFamily,
-        summaryIsNative: document.querySelector('.record__toggle').tagName
+        summaryIsNative: document.querySelector('.record__toggle').tagName,
+        // The approach has to hand the page over: the class gone, the overlay
+        // gone with it, and the content it held back visible again.
+        approachOver:
+          !document.documentElement.classList.contains('is-intro') && !document.getElementById('intro'),
+        // Not === '1': the content comes back on a 0.9s fade, and pinning the
+        // assertion to the last millisecond of an easing curve tests the clock
+        // rather than the page.
+        mainOpacity: getComputedStyle(document.querySelector('main')).opacity
       };
     })()`);
 
@@ -423,10 +525,64 @@ for (const vp of VIEWPORTS) {
       })(),
       `the size on the button matches that file (${r.cv ? r.cv.note : 'no button'})`
     );
+    note(
+      r.approachOver && Number(r.mainOpacity) > 0.95,
+      `the approach handed the page over (overlay ${r.approachOver ? 'gone' : 'still up'}, content at ${r.mainOpacity})`
+    );
     note(/Big Shoulders/.test(r.displayFont), `display font loaded (${r.displayFont.split(',')[0]})`);
     note(consoleErrors.length === 0, `console clean${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
   }
 }
+
+/* --- the approach ------------------------------------------------------ */
+
+/* The pass above proves the flight ends. On its own that would also pass on a
+   page where it never started, which is the failure that matters: an intro that
+   silently stops playing is invisible until someone opens the site. */
+console.log('\ndoor');
+note(!!gateShut && gateShut.up, 'the door is shut on the first load of a tab');
+note(!!gateShut && !gateShut.flying, 'nothing flies until it is opened');
+note(
+  !!gateShut && gateShut.pointer !== 'none',
+  `the door takes a click, unlike the chart (${gateShut ? gateShut.pointer : 'not seen'})`
+);
+note(
+  !!gateShut && gateShut.langButtons === 2,
+  `the language switch is on the door (${gateShut ? gateShut.langButtons : 0} buttons)`
+);
+note(!!gateShut && gateShut.startFocused, 'focus starts on the button, so the keyboard can open it');
+note(
+  !!gateLang && gateLang.doc === 'en',
+  `choosing English on the door switches the document there and then (${gateLang ? gateLang.doc : 'not seen'})`
+);
+note(
+  !!gateLang && gateLang.label === EN_LABEL,
+  `and the door translates itself with it (${gateLang ? gateLang.label : 'not seen'})`
+);
+note(!!gateLang && gateLang.pressed === 'true', 'the door switch reports its own state to a screen reader');
+note(
+  !!gateLang && gateLang.reversible === 'pt-BR',
+  'and it switches back, so the choice is a choice'
+);
+note(
+  !!gateShut && gateShut.behindInert,
+  'the page behind is inert, not merely invisible, so tab cannot reach it'
+);
+note(!!gateShut && gateShut.scrollLocked, 'and it does not scroll behind the door either');
+note(
+  !!approachMidFlight && approachMidFlight.gateGone,
+  'opening it removes the door and gives the page back to the keyboard'
+);
+
+console.log('\napproach');
+note(
+  !!approachMidFlight && approachMidFlight.playing,
+  'it is actually flying once the door is opened'
+);
+note(
+  !!approachMidFlight && approachMidFlight.pointer === 'none',
+  `the chart cannot take a pointer while it is up (${approachMidFlight ? approachMidFlight.pointer : 'not seen'})`
+);
 
 /* --- the readouts, which must never render a negative ------------------ */
 
@@ -465,6 +621,46 @@ note(counters.max <= counters.target, `never overshoots (maximum ${counters.max}
 note(counters.settled === counters.target, `settles on the real value (${counters.settled} of ${counters.target})`);
 note(counters.clamped === 0, `a late frame clamps to 0 (${counters.clamped})`);
 note(counters.unclamped < 0, `without the clamp that frame would read ${counters.unclamped} — the test still proves something`);
+
+/* --- the page on a machine that refuses WebGL --------------------------- */
+
+/* app.js returns the moment it cannot get a context, which is well before it
+   reaches the approach — so the chart has to be hidden by default and shown only
+   when the page says so. Get that backwards and the overlay covers the site for
+   ever on exactly the machines least able to argue with it. Runs last: it leaves
+   a hook installed on every future load in this tab. */
+console.log('\nno webgl');
+await call('Page.addScriptToEvaluateOnNewDocument', {
+  source: `(() => {
+    var real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind) {
+      if (String(kind).indexOf('webgl') === 0 || kind === 'experimental-webgl') return null;
+      return real.apply(this, arguments);
+    };
+  })()`
+});
+await call('Page.navigate', { url: PAGE });
+await sleep(1500);
+
+const noGl = await evaluate(`(() => {
+  var box = document.getElementById('intro');
+  var door = document.getElementById('gate');
+  var hero = document.querySelector('.hero__name');
+  return {
+    chartHidden: !box || getComputedStyle(box).display === 'none',
+    doorHidden: !door || getComputedStyle(door).display === 'none',
+    contentVisible: getComputedStyle(document.querySelector('main')).opacity === '1',
+    // The page has to survive without the scene, not just hide the chart.
+    heroDrawn: hero.getBoundingClientRect().height > 20,
+    canvasHidden: getComputedStyle(document.getElementById('rig')).display === 'none'
+  };
+})()`);
+
+note(noGl.chartHidden, 'the approach chart never shows without a scene to fly through');
+note(noGl.doorHidden, 'and the door never shuts on a page that cannot open it');
+note(noGl.contentVisible, 'the page is not left held back by an approach that cannot run');
+note(noGl.heroDrawn, 'the page still renders its own content');
+note(noGl.canvasHidden, 'the dead canvas takes itself out of the layout');
 
 ws.close();
 cleanup();

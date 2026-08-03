@@ -21,6 +21,10 @@
     'nav.contact': 'Contact',
     'lang.label': 'Language',
 
+    'gate.start': 'Start development',
+    'intro.chart': 'Approach chart',
+    'intro.target': 'Descending to the vessel',
+
     'hero.canvasAlt':
       'Animated illustration of an offshore support vessel seen in perspective, with an RPAS flying over the working deck. Scrolling the page flies an inspection descent, from the overflight down to the seabed.',
     'hero.thesis':
@@ -338,8 +342,8 @@
   var SEABED = -4.2;
   var METRES_PER_UNIT = 4.2;
 
-  var DECK = WATER + 0.95;
-  var KEEL = WATER - 1.25;
+  var DECK = WATER + 1.1;
+  var KEEL = WATER - 1.45;
   var CHINE = WATER - 0.15;
 
   var pos = [];
@@ -354,158 +358,10 @@
     for (var n = 0; n < points.length - 1; n++) line(points[n], points[n + 1], k);
   }
 
-  /* An offshore support vessel: bridge forward, long open working deck aft.
-     Stations run from the transom to the bow, each carrying its own beam,
-     keel rise and sheer — which is what makes a wireframe read as a hull. */
-  var STATIONS_HULL = [
-    { x: -7.0, b: 1.55, k: KEEL + 0.35, d: DECK },
-    { x: -5.2, b: 1.72, k: KEEL, d: DECK },
-    { x: -2.6, b: 1.76, k: KEEL, d: DECK },
-    { x: 0.4, b: 1.76, k: KEEL, d: DECK },
-    { x: 3.0, b: 1.68, k: KEEL, d: DECK + 0.12 },
-    { x: 5.0, b: 1.4, k: KEEL + 0.22, d: DECK + 0.34 },
-    { x: 6.4, b: 0.92, k: KEEL + 0.6, d: DECK + 0.62 },
-    { x: 7.5, b: 0.26, k: KEEL + 1.02, d: DECK + 0.95 }
-  ];
+  /* --- the steel, and the module it is built from -------------------- */
 
-  function rib(s) {
-    return [
-      [s.x, s.d, s.b],
-      [s.x, CHINE, s.b * 0.97],
-      [s.x, s.k, s.b * 0.44],
-      [s.x, s.k, -s.b * 0.44],
-      [s.x, CHINE, -s.b * 0.97],
-      [s.x, s.d, -s.b]
-    ];
-  }
-
-  var i, j, g;
-  var ribs = STATIONS_HULL.map(rib);
-
-  for (i = 0; i < ribs.length; i++) poly(ribs[i], 0);
-  for (i = 0; i < ribs.length - 1; i++) {
-    for (j = 0; j < 6; j++) line(ribs[i][j], ribs[i + 1][j], 0);
-  }
-  poly([ribs[0][0], ribs[0][5]], 0); // transom plate
-
-  // Working deck: cross beams aft of the superstructure, and its cargo rails.
-  for (g = -6.4; g <= 1.7; g += 1.35) {
-    var w = 1.76 - Math.max(0, (g - 0.4) / 2.6) * 0.08;
-    line([g, DECK, w], [g, DECK, -w], 0);
-  }
-  line([-6.6, DECK + 0.42, 1.7], [1.9, DECK + 0.42, 1.7], 0);
-  line([-6.6, DECK + 0.42, -1.7], [1.9, DECK + 0.42, -1.7], 0);
-
-  // Superstructure and wheelhouse, forward.
-  function box(x0, x1, y0, y1, hz, k) {
-    var c = [
-      [x0, y0, hz],
-      [x1, y0, hz],
-      [x1, y0, -hz],
-      [x0, y0, -hz]
-    ];
-    for (var n = 0; n < 4; n++) {
-      var a = c[n];
-      var b = c[(n + 1) % 4];
-      line(a, b, k);
-      line([a[0], y1, a[2]], [b[0], y1, b[2]], k);
-      line(a, [a[0], y1, a[2]], k);
-    }
-  }
-
-  box(2.2, 5.6, DECK, DECK + 2.4, 1.3, 2);
-  box(3.0, 5.3, DECK + 2.4, DECK + 3.25, 1.12, 2);
-  // window band round the wheelhouse
-  line([3.0, DECK + 2.95, 1.12], [5.3, DECK + 2.95, 1.12], 2);
-  line([3.0, DECK + 2.95, -1.12], [5.3, DECK + 2.95, -1.12], 2);
-  line([5.3, DECK + 2.95, 1.12], [5.3, DECK + 2.95, -1.12], 2);
-  // deck levels on the accommodation block
-  line([2.2, DECK + 1.2, 1.3], [5.6, DECK + 1.2, 1.3], 2);
-  line([2.2, DECK + 1.2, -1.3], [5.6, DECK + 1.2, -1.3], 2);
-
-  // Mast with two yardarms.
-  var MAST = [3.7, DECK + 5.15, 0];
-  line([3.7, DECK + 3.25, 0], MAST, 2);
-  line([3.7, DECK + 4.45, -0.85], [3.7, DECK + 4.45, 0.85], 2);
-  line([3.7, DECK + 4.9, -0.5], [3.7, DECK + 4.9, 0.5], 2);
-
-  /* Navigation lights: masthead and stern. Kind 5 pulses in the shader, on the
-     one-second period a real all-round beacon flashes on. Two crossed stubs each,
-     because a single point would vanish at the far end of the descent. */
-  function beacon(p) {
-    line([p[0] - 0.13, p[1], p[2]], [p[0] + 0.13, p[1], p[2]], 5);
-    line([p[0], p[1] - 0.13, p[2]], [p[0], p[1] + 0.13, p[2]], 5);
-    line([p[0], p[1], p[2] - 0.13], [p[0], p[1], p[2] + 0.13], 5);
-  }
-
-  beacon([3.7, DECK + 5.32, 0]);
-  beacon([-6.9, DECK + 0.55, 0]);
-
-  // Deck crane: pedestal and boom over the working deck. The hoist hangs from
-  // BOOM and swings, so it is built per frame further down instead of here.
-  var BOOM = [-3.6, DECK + 2.75, 0.5];
-  line([1.5, DECK, 0.95], [1.5, DECK + 1.7, 0.95], 2);
-  line([1.5, DECK + 1.7, 0.95], BOOM, 2);
-  line([1.5, DECK + 1.15, 0.95], BOOM, 2);
-
-  // Stern A-frame, over the transom.
-  var AFRAME = [-6.2, DECK + 2.45, 0];
-  line([-6.7, DECK, 1.5], [-6.2, DECK + 2.45, 1.0], 2);
-  line([-6.7, DECK, -1.5], [-6.2, DECK + 2.45, -1.0], 2);
-  line([-6.2, DECK + 2.45, 1.0], [-6.2, DECK + 2.45, -1.0], 2);
-
-  // Sea surface.
-  var EXT = 22;
-  for (g = -EXT; g <= EXT + 0.01; g += 2.6) {
-    line([g, WATER, -EXT], [g, WATER, EXT], 1);
-    line([-EXT, WATER, g], [EXT, WATER, g], 1);
-  }
-
-  // Seabed, denser than the surface so the bottom of the descent has a floor.
-  var BED = 26;
-  for (g = -BED; g <= BED + 0.01; g += 2.2) {
-    line([g, SEABED, -BED], [g, SEABED, BED], 3);
-    line([-BED, SEABED, g], [BED, SEABED, g], 3);
-  }
-
-  // Subsea manifold under the stern, and the pipeline running off it.
-  var MAN = [-2.2, SEABED + 0.9, 0];
-  box(-3.0, -1.4, SEABED, SEABED + 0.9, 0.8, 3);
-  line([-3.0, SEABED + 0.9, 0], [-1.4, SEABED + 0.9, 0], 3);
-  line([-2.2, SEABED + 0.9, -0.8], [-2.2, SEABED + 0.9, 0.8], 3);
-  for (g = -1.4; g < BED - 2; g += 1.8) {
-    line([g, SEABED + 0.3, 0.35], [g + 1.8, SEABED + 0.3, 0.35], 3);
-    line([g, SEABED + 0.3, -0.35], [g + 1.8, SEABED + 0.3, -0.35], 3);
-    line([g, SEABED + 0.3, 0.35], [g, SEABED, 0.35], 3);
-  }
-
-  /* Umbilical from the A-frame down to the manifold, hanging in a catenary.
-     Kind 6, not 3: the shader lets it ride the vessel's heave at the top and
-     stay planted at the manifold, blending by its own height. Without that the
-     ship would lift away from a cable nailed to the deck. */
-  var prev = [-6.2, DECK + 2.45, 0];
-  for (i = 1; i <= 14; i++) {
-    var u = i / 14;
-    var next = [
-      -6.2 + (MAN[0] + 6.2) * u,
-      DECK + 2.45 + (MAN[1] - DECK - 2.45) * (u * u * 0.65 + u * 0.35),
-      0
-    ];
-    line(prev, next, 6);
-    prev = next;
-  }
-
-  var VERTS = pos.length / 3;
-
-  /* ------------------------------------------------------------------ */
-  /* Plating                                                             */
-  /*                                                                     */
-  /* The solid skin, generated from the same station table as the        */
-  /* wireframe above — two readings of one hull, never two hulls. It is  */
-  /* drawn first and the lines go over it, so the page keeps the         */
-  /* inspection drawing and gains the steel it was drawn on.             */
-  /* ------------------------------------------------------------------ */
-
+  /* The solid skin lives in the same section as the wireframe and is built by
+     the same calls, so the two readings of the ship can never drift apart. */
   var sPos = [];
   var sNorm = [];
   var sKind = [];
@@ -529,8 +385,6 @@
     tri(a, c, d, k);
   }
 
-  /* A box with its faces facing outward, used for the accommodation block,
-     the wheelhouse, the containers and the crane pedestal. */
   function solidBox(x0, x1, y0, y1, z0, z1, k) {
     var p000 = [x0, y0, z0], p100 = [x1, y0, z0], p110 = [x1, y1, z0], p010 = [x0, y1, z0];
     var p001 = [x0, y0, z1], p101 = [x1, y0, z1], p111 = [x1, y1, z1], p011 = [x0, y1, z1];
@@ -542,6 +396,90 @@
     quad(p000, p100, p101, p001, k); // bottom
   }
 
+  function wbox(x0, x1, y0, y1, z0, z1, k) {
+    var c = [
+      [x0, y0, z0],
+      [x1, y0, z0],
+      [x1, y0, z1],
+      [x0, y0, z1]
+    ];
+    for (var n = 0; n < 4; n++) {
+      var a = c[n];
+      var b = c[(n + 1) % 4];
+      line(a, b, k);
+      line([a[0], y1, a[2]], [b[0], y1, b[2]], k);
+      line(a, [a[0], y1, a[2]], k);
+    }
+  }
+
+  /* A module: one block of the ship, drawn and plated by a single call. Every
+     deckhouse tier, funnel, winch, container and skid below is one of these —
+     which is what a real vessel is, a hull with blocks bolted onto it. */
+  function unit(x0, x1, y0, y1, z0, z1, k) {
+    wbox(x0, x1, y0, y1, z0, z1, k);
+    solidBox(x0, x1, y0, y1, z0, z1, k);
+  }
+
+  // The same module port and starboard. Almost everything on a working deck
+  // comes in pairs, and a ship detailed down one side only reads as a model.
+  function pair(x0, x1, y0, y1, z0, z1, k) {
+    unit(x0, x1, y0, y1, z0, z1, k);
+    unit(x0, x1, y0, y1, -z1, -z0, k);
+  }
+
+  /* A boom drawn as two rails and the zig-zag between them: a single stick
+     reads as a mast, a lattice reads as something built to lift. */
+  function latticed(a, b, n) {
+    var at = function (u, s) {
+      return [
+        a[0] + (b[0] - a[0]) * u,
+        a[1] + (b[1] - a[1]) * u + s * 0.11,
+        a[2] + (b[2] - a[2]) * u
+      ];
+    };
+    line(at(0, 1), at(1, 1), 2);
+    line(at(0, -1), at(1, -1), 2);
+    for (var m = 0; m < n; m++) {
+      line(at(m / n, m % 2 ? 1 : -1), at((m + 1) / n, m % 2 ? -1 : 1), 2);
+      line(at((m + 1) / n, -1), at((m + 1) / n, 1), 2);
+    }
+  }
+
+  /* An offshore support vessel: bridge forward, long open working deck aft.
+     Stations run from the transom to the stem, each carrying its own beam,
+     keel rise and sheer — which is what makes a wireframe read as a hull. */
+  var STATIONS_HULL = [
+    { x: -8.0, b: 1.8, k: KEEL + 0.35, d: DECK },
+    { x: -6.0, b: 2.0, k: KEEL, d: DECK },
+    { x: -3.0, b: 2.05, k: KEEL, d: DECK },
+    { x: 0.0, b: 2.05, k: KEEL, d: DECK },
+    { x: 3.0, b: 1.98, k: KEEL, d: DECK + 0.1 },
+    { x: 5.4, b: 1.7, k: KEEL + 0.15, d: DECK + 0.4 },
+    { x: 7.0, b: 1.2, k: KEEL + 0.5, d: DECK + 0.8 },
+    { x: 8.0, b: 0.62, k: KEEL + 0.85, d: DECK + 1.15 },
+    { x: 8.7, b: 0.16, k: KEEL + 1.05, d: DECK + 1.35 }
+  ];
+
+  function rib(s) {
+    return [
+      [s.x, s.d, s.b],
+      [s.x, CHINE, s.b * 0.97],
+      [s.x, s.k, s.b * 0.44],
+      [s.x, s.k, -s.b * 0.44],
+      [s.x, CHINE, -s.b * 0.97],
+      [s.x, s.d, -s.b]
+    ];
+  }
+
+  var i, j, g;
+  var ribs = STATIONS_HULL.map(rib);
+
+  for (i = 0; i < ribs.length; i++) poly(ribs[i], 0);
+  for (i = 0; i < ribs.length - 1; i++) {
+    for (j = 0; j < 6; j++) line(ribs[i][j], ribs[i + 1][j], 0);
+  }
+  poly([ribs[0][0], ribs[0][5]], 0); // transom plate
+
   /* Hull plating: one strip of quads per pair of adjacent stations, closed at
      the transom. The ribs are already ordered deck → chine → keel → chine →
      deck, so consecutive pairs walk the section from sheer to sheer. */
@@ -550,54 +488,290 @@
       quad(ribs[i][j], ribs[i][j + 1], ribs[i + 1][j + 1], ribs[i + 1][j], 0);
     }
   }
-
-  // Transom, and the main deck as a surface rather than a set of beams.
   quad(ribs[0][0], ribs[0][1], ribs[0][4], ribs[0][5], 0);
   quad(ribs[0][1], ribs[0][2], ribs[0][3], ribs[0][4], 0);
 
+  // The main deck as a surface rather than a set of beams, and a bulwark round
+  // it — inner and outer face, so the wall has thickness from any angle.
   for (i = 0; i < ribs.length - 1; i++) {
     var a0 = ribs[i][0], a5 = ribs[i][5];
     var b0 = ribs[i + 1][0], b5 = ribs[i + 1][5];
-    quad([a0[0], a0[1], a0[2]], [b0[0], b0[1], b0[2]], [b5[0], b5[1], b5[2]], [a5[0], a5[1], a5[2]], 0);
+    quad(a0, b0, b5, a5, 0);
+    quad([a0[0], a0[1], a0[2]], [b0[0], b0[1], b0[2]], [b0[0], b0[1] + 0.5, b0[2]], [a0[0], a0[1] + 0.5, a0[2]], 0);
+    quad([a5[0], a5[1], a5[2]], [a5[0], a5[1] + 0.5, a5[2]], [b5[0], b5[1] + 0.5, b5[2]], [b5[0], b5[1], b5[2]], 0);
   }
 
-  /* Bulwark: a low wall round the working deck, which is what stops the deck
-     reading as a raft. Inner and outer face so it has thickness from any angle. */
-  for (i = 0; i < ribs.length - 1; i++) {
-    var w0 = ribs[i][0][2];
-    var w1 = ribs[i + 1][0][2];
-    var x0b = ribs[i][0][0];
-    var x1b = ribs[i + 1][0][0];
-    var dTop = ribs[i][0][1];
-    var dTop1 = ribs[i + 1][0][1];
-    quad([x0b, dTop, w0], [x1b, dTop1, w1], [x1b, dTop1 + 0.42, w1], [x0b, dTop + 0.42, w0], 0);
-    quad([x0b, dTop, -w0], [x0b, dTop + 0.42, -w0], [x1b, dTop1 + 0.42, -w1], [x1b, dTop1, -w1], 0);
+  // Working deck: cross beams reading as plate seams, and a rail on stanchions
+  // round the open deck — the repeat is what gives a deck its length.
+  for (g = -7.4; g <= 1.6; g += 1.3) {
+    var w = 1.98 - Math.max(0, (g - 0.4) / 3) * 0.1;
+    line([g, DECK, w], [g, DECK, -w], 0);
+  }
+  for (g = -7.2; g <= 1.45; g += 1.15) {
+    line([g, DECK + 0.5, 1.9], [g, DECK + 0.95, 1.9], 2);
+    line([g, DECK + 0.5, -1.9], [g, DECK + 0.95, -1.9], 2);
+  }
+  line([-7.4, DECK + 0.95, 1.9], [1.6, DECK + 0.95, 1.9], 2);
+  line([-7.4, DECK + 0.95, -1.9], [1.6, DECK + 0.95, -1.9], 2);
+
+  // Bollards down both bulwarks, on the same repeat.
+  for (g = -6.4; g <= 1; g += 2.4) {
+    pair(g, g + 0.28, DECK, DECK + 0.34, 1.6, 1.8, 2);
   }
 
-  // Accommodation block, wheelhouse and the crane pedestal, now solid.
-  solidBox(2.2, 5.6, DECK, DECK + 2.4, -1.3, 1.3, 2);
-  solidBox(3.0, 5.3, DECK + 2.4, DECK + 3.25, -1.12, 1.12, 2);
-  solidBox(1.35, 1.65, DECK, DECK + 1.7, 0.8, 1.1, 2);
+  /* Accommodation, forward: three tiers stepping inboard to the wheelhouse,
+     with bridge wings carried out past the ship's side so whoever has the con
+     can see the working deck below them. Each tier is narrower than the hull
+     carries at its forward end — the beam falls away from midships, and a
+     deckhouse wider than the shell it stands on is the one mistake here that
+     cannot be read as style. */
+  unit(1.85, 5.6, DECK, DECK + 1.5, -1.62, 1.62, 2); // main house
+  unit(2.85, 5.4, DECK + 1.5, DECK + 2.85, -1.44, 1.44, 2); // upper deck
+  unit(3.1, 5.1, DECK + 2.85, DECK + 3.8, -1.24, 1.24, 2); // wheelhouse
+  pair(3.7, 4.6, DECK + 2.85, DECK + 3.55, 1.24, 2.0, 2); // bridge wings
 
-  // Cargo on the working deck: three containers, because an empty deck on an
-  // offshore support vessel is a vessel that is not working.
-  solidBox(-5.9, -3.9, DECK + 0.02, DECK + 0.72, -1.15, -0.15, 2);
-  solidBox(-5.9, -3.9, DECK + 0.02, DECK + 0.72, 0.15, 1.15, 2);
-  solidBox(-3.5, -1.9, DECK + 0.02, DECK + 0.72, -0.5, 0.5, 2);
+  // Window bands: the wheelhouse all round, one strip per accommodation deck.
+  line([3.1, DECK + 3.45, 1.24], [5.1, DECK + 3.45, 1.24], 2);
+  line([3.1, DECK + 3.45, -1.24], [5.1, DECK + 3.45, -1.24], 2);
+  line([5.1, DECK + 3.45, 1.24], [5.1, DECK + 3.45, -1.24], 2);
+  line([2.0, DECK + 0.95, 1.62], [5.5, DECK + 0.95, 1.62], 2);
+  line([2.0, DECK + 0.95, -1.62], [5.5, DECK + 0.95, -1.62], 2);
+  line([3.0, DECK + 2.3, 1.44], [5.3, DECK + 2.3, 1.44], 2);
+  line([3.0, DECK + 2.3, -1.44], [5.3, DECK + 2.3, -1.44], 2);
 
-  /* Stern gear: a rudder and a four-bladed screw under the counter. Small, but
-     it is the difference between a hull and a shape. */
-  solidBox(-7.05, -6.75, KEEL - 0.55, KEEL + 0.35, -0.06, 0.06, 0);
-  var SCREW = [-6.55, KEEL - 0.1, 0];
-  for (j = 0; j < 4; j++) {
-    var ba = (j / 4) * Math.PI * 2;
-    var b1 = [SCREW[0], SCREW[1] + Math.cos(ba) * 0.44, SCREW[2] + Math.sin(ba) * 0.44];
-    var b2 = [SCREW[0] - 0.11, SCREW[1] + Math.cos(ba + 0.5) * 0.30, SCREW[2] + Math.sin(ba + 0.5) * 0.30];
-    // One face per blade: the lighting is two-sided, so a back face would be
-    // the same triangle with the same shading, drawn twice.
-    tri(SCREW, b1, b2, 0);
+  // Twin exhaust casings on the house roof, with their uptake caps.
+  pair(1.95, 2.7, DECK + 1.5, DECK + 3.4, 0.85, 1.45, 2);
+  pair(2.02, 2.63, DECK + 3.4, DECK + 3.58, 0.92, 1.38, 2);
+
+  /* Rescue boat in its davit to port, liferaft canisters in a rack to
+     starboard. The ship is deliberately not symmetric here: on a real one the
+     boat goes down one side and the rafts down the other. */
+  unit(3.05, 4.35, DECK + 1.62, DECK + 2.06, -1.98, -1.56, 2);
+  for (i = 0; i < 2; i++) {
+    var dx = 3.2 + i;
+    line([dx, DECK + 2.85, -1.44], [dx, DECK + 2.3, -1.92], 2);
+    line([dx, DECK + 2.3, -1.92], [dx, DECK + 2.06, -1.78], 2);
+  }
+  for (i = 0; i < 3; i++) {
+    unit(2.6 + i * 0.62, 3.1 + i * 0.62, DECK + 1.56, DECK + 1.86, 1.32, 1.72, 2);
   }
 
+  /* Mast with two yardarms and a radar scanner. It carried stays down to the
+     wheelhouse roof for one revision: at this scale the yardarm and its two
+     stays closed a triangle the eye read as a sail, so they went. */
+  var MAST = [4.05, DECK + 6.3, 0];
+  line([4.05, DECK + 3.8, 0], MAST, 2);
+  line([4.05, DECK + 4.95, -1.0], [4.05, DECK + 4.95, 1.0], 2);
+  line([4.05, DECK + 5.55, -0.68], [4.05, DECK + 5.55, 0.68], 2);
+  unit(3.9, 4.2, DECK + 5.72, DECK + 5.86, -0.62, 0.62, 2);
+
+  // Fire monitors, out on the bridge wings rather than beside the mast, where
+  // their nozzles joined the same false triangle the stays made.
+  pair(3.9, 4.22, DECK + 3.55, DECK + 3.85, 1.5, 1.82, 2);
+  line([4.06, DECK + 3.85, 1.66], [4.75, DECK + 4.2, 1.66], 2);
+  line([4.06, DECK + 3.85, -1.66], [4.75, DECK + 4.2, -1.66], 2);
+
+  // Forecastle gear: windlass on the centreline, capstans either side of it.
+  unit(6.45, 7.15, DECK + 0.66, DECK + 1.2, -0.6, 0.6, 2);
+  pair(5.95, 6.25, DECK + 0.55, DECK + 0.85, 0.55, 0.85, 2);
+  // Anchors in their pockets, hull steel rather than deck steel.
+  pair(7.05, 7.65, WATER + 0.5, WATER + 1.1, 0.88, 0.97, 0);
+
+  /* Cargo on the working deck, because an empty deck on an offshore support
+     vessel is a vessel that is not working: containers aft, tank skids, and a
+     pipe bundle stacked two layers deep. */
+  unit(-6.6, -4.4, DECK + 0.02, DECK + 0.78, -1.52, -0.42, 2);
+  unit(-6.6, -4.4, DECK + 0.02, DECK + 0.78, 0.42, 1.52, 2);
+  unit(-6.45, -4.55, DECK + 0.8, DECK + 1.52, 0.5, 1.44, 2);
+  pair(-4.05, -2.95, DECK + 0.02, DECK + 1.05, 0.55, 1.45, 2);
+  for (i = 0; i < 2; i++) {
+    for (j = 0; j < 3; j++) {
+      var pz = (j - 1) * 0.85;
+      unit(-2.45, 0.6, DECK + 0.05 + i * 0.34, DECK + 0.33 + i * 0.34, pz - 0.16, pz + 0.16, 2);
+    }
+  }
+
+  /* Navigation lights: masthead and stern. Kind 5 pulses in the shader, on the
+     one-second period a real all-round beacon flashes on. Two crossed stubs each,
+     because a single point would vanish at the far end of the descent. */
+  function beacon(p) {
+    line([p[0] - 0.13, p[1], p[2]], [p[0] + 0.13, p[1], p[2]], 5);
+    line([p[0], p[1] - 0.13, p[2]], [p[0], p[1] + 0.13, p[2]], 5);
+    line([p[0], p[1], p[2] - 0.13], [p[0], p[1], p[2] + 0.13], 5);
+  }
+
+  beacon([MAST[0], MAST[1] + 0.17, 0]);
+  beacon([-7.9, DECK + 0.62, 0]);
+
+  /* Deck crane, starboard side: pedestal, king post, and a knuckle boom over
+     the working deck. The hoist hangs from BOOM and swings, so it is built per
+     frame further down instead of here. */
+  var KNUCKLE = [-0.7, DECK + 3.4, 1.05];
+  var BOOM = [-3.6, DECK + 2.85, 0.6];
+  unit(1.15, 1.75, DECK, DECK + 1.2, 1.05, 1.65, 2);
+  unit(1.25, 1.65, DECK + 1.2, DECK + 2.1, 1.15, 1.55, 2);
+  latticed([1.45, DECK + 2.1, 1.35], KNUCKLE, 5);
+  latticed(KNUCKLE, BOOM, 6);
+
+  // Stern A-frame over the transom, braced, with the stern roller and the
+  // towing pins that make the transom a place where work leaves the ship.
+  var AFRAME = [-7.2, DECK + 2.9, 0];
+  line([-7.75, DECK, 1.72], [-7.2, DECK + 2.9, 1.15], 2);
+  line([-7.75, DECK, -1.72], [-7.2, DECK + 2.9, -1.15], 2);
+  line([-7.2, DECK + 2.9, 1.15], [-7.2, DECK + 2.9, -1.15], 2);
+  line([-7.48, DECK + 1.45, 1.44], [-7.48, DECK + 1.45, -1.44], 2);
+  unit(-8.05, -7.78, DECK - 0.18, DECK + 0.22, -1.45, 1.45, 2);
+  pair(-7.72, -7.52, DECK, DECK + 0.52, 1.05, 1.28, 2);
+
+  /* Stern gear: twin screws on their shafts and a rudder behind each. Small,
+     but they are the difference between a hull and a shape. */
+  for (i = 0; i < 2; i++) {
+    var sz = i ? 0.62 : -0.62;
+    unit(-8.05, -7.72, KEEL - 0.62, KEEL + 0.35, sz - 0.06, sz + 0.06, 0);
+    var SCREW = [-7.55, KEEL - 0.12, sz];
+    line([-7.55, KEEL - 0.12, sz], [-6.5, KEEL + 0.12, sz], 0);
+    for (j = 0; j < 4; j++) {
+      var ba = (j / 4) * Math.PI * 2;
+      var b1 = [SCREW[0], SCREW[1] + Math.cos(ba) * 0.38, SCREW[2] + Math.sin(ba) * 0.38];
+      var b2 = [SCREW[0] - 0.1, SCREW[1] + Math.cos(ba + 0.5) * 0.26, SCREW[2] + Math.sin(ba + 0.5) * 0.26];
+      // One face per blade: the lighting is two-sided, so a back face would be
+      // the same triangle with the same shading, drawn twice.
+      tri(SCREW, b1, b2, 0);
+    }
+  }
+
+  /* Sea surface. Wide enough that its own edge is never the horizon: from the
+     door, at 210 m and obliquely, a 22-unit patch ended in mid-air with black
+     beyond it. The distance fade in the fragment shader is what ends the mesh
+     now, which is what a horizon actually is. */
+  var EXT = 60;
+  for (g = -EXT; g <= EXT + 0.01; g += 2.6) {
+    line([g, WATER, -EXT], [g, WATER, EXT], 1);
+    line([-EXT, WATER, g], [EXT, WATER, g], 1);
+  }
+
+  // Seabed, denser than the surface so the bottom of the descent has a floor,
+  // and wider than it so the water never runs out over open black.
+  var BED = 64;
+  for (g = -BED; g <= BED + 0.01; g += 2.2) {
+    line([g, SEABED, -BED], [g, SEABED, BED], 3);
+    line([-BED, SEABED, g], [BED, SEABED, g], 3);
+  }
+
+  /* Sand waves. The grid alone is a floor, not a bottom: what says seabed is
+     the ripple field running across it, so these lie perpendicular to the
+     pipeline and follow one long wavelength with a short one on top. */
+  for (g = -BED + 3; g < BED - 3; g += 1.6) {
+    var rippleY = SEABED + 0.05 + Math.sin(g * 0.55) * 0.06;
+    for (j = -8; j < 8; j++) {
+      var z0r = j * 1.4;
+      var z1r = z0r + 1.4;
+      line(
+        [g + Math.sin(z0r * 0.35) * 0.22, rippleY + Math.sin(z0r * 0.9) * 0.04, z0r],
+        [g + Math.sin(z1r * 0.35) * 0.22, rippleY + Math.sin(z1r * 0.9) * 0.04, z1r],
+        3
+      );
+    }
+  }
+
+  /* Boulders: five-sided cairns with uneven faces, not boxes. A box lying on
+     the seabed reads as dropped cargo, which is the one thing this field is
+     not. Placed on a fixed golden-angle walk rather than Math.random, so the
+     bottom of the descent is the same bottom on every load. */
+  function boulder(cx, cz, r, h) {
+    var top = [cx, SEABED + h, cz];
+    for (var n = 0; n < 5; n++) {
+      var t0 = (n / 5) * Math.PI * 2;
+      var t1 = ((n + 1) / 5) * Math.PI * 2;
+      var r0 = r * (0.72 + ((n * 3) % 4) * 0.14);
+      var r1 = r * (0.72 + (((n + 1) * 3) % 4) * 0.14);
+      var p0 = [cx + Math.cos(t0) * r0, SEABED, cz + Math.sin(t0) * r0];
+      var p1 = [cx + Math.cos(t1) * r1, SEABED, cz + Math.sin(t1) * r1];
+      tri(p0, p1, top, 3);
+      line(p0, p1, 3);
+      line(p0, top, 3);
+    }
+  }
+
+  for (i = 0; i < 22; i++) {
+    var bAng = i * 2.399; // golden angle, so they never line up in rows
+    var bR = 5 + ((i * 7) % 17);
+    var bx = Math.cos(bAng) * bR;
+    var bz = Math.sin(bAng) * bR;
+    var bs = 0.12 + ((i * 5) % 7) * 0.038;
+    if (Math.abs(bz) < 1.2 && bx > -4) continue; // keep the pipeline route clear
+    boulder(bx, bz, bs, bs * 1.1);
+  }
+
+  /* The subsea spread under the stern: manifold inside its protection frame,
+     a wellhead tree to one side, the jumper between them, and the export line
+     running away under concrete mattresses. */
+  var MAN = [-2.2, SEABED + 0.9, 0];
+  unit(-3.0, -1.4, SEABED, SEABED + 0.9, -0.8, 0.8, 3);
+  line([-3.0, SEABED + 0.9, 0], [-1.4, SEABED + 0.9, 0], 3);
+  line([-2.2, SEABED + 0.9, -0.8], [-2.2, SEABED + 0.9, 0.8], 3);
+  // Valve stacks on the manifold roof, and the frame that protects the lot.
+  pair(-2.85, -2.55, SEABED + 0.9, SEABED + 1.35, 0.25, 0.55, 3);
+  unit(-1.95, -1.65, SEABED + 0.9, SEABED + 1.25, -0.2, 0.2, 3);
+  wbox(-3.35, -1.05, SEABED, SEABED + 1.6, -1.15, 1.15, 3);
+  for (i = 0; i < 2; i++) {
+    var fx = i ? -1.05 : -3.35;
+    line([fx, SEABED + 1.6, -1.15], [fx, SEABED + 0.8, 0], 3);
+    line([fx, SEABED + 1.6, 1.15], [fx, SEABED + 0.8, 0], 3);
+  }
+
+  /* Wellhead tree off the port quarter, and the jumper spool that joins it to
+     the manifold. The spool arcs: a rigid pipe between two structures is laid
+     with slack in it, because the two settle into the mud by different amounts. */
+  var TREE_X = -5.2;
+  var TREE_Z = -1.6;
+  unit(TREE_X - 0.45, TREE_X + 0.45, SEABED, SEABED + 0.5, TREE_Z - 0.45, TREE_Z + 0.45, 3);
+  unit(TREE_X - 0.22, TREE_X + 0.22, SEABED + 0.5, SEABED + 1.25, TREE_Z - 0.22, TREE_Z + 0.22, 3);
+  unit(TREE_X - 0.34, TREE_X + 0.34, SEABED + 1.25, SEABED + 1.42, TREE_Z - 0.1, TREE_Z + 0.1, 3);
+
+  function jumperAt(t) {
+    return [
+      TREE_X + (-3.0 - TREE_X) * t,
+      SEABED + 0.6 + Math.sin(t * Math.PI) * 0.75,
+      TREE_Z * (1 - t)
+    ];
+  }
+  for (i = 0; i < 10; i++) line(jumperAt(i / 10), jumperAt((i + 1) / 10), 3);
+
+  // Export line east from the manifold, on its supports, under mattresses.
+  for (g = -1.4; g < BED - 2; g += 1.8) {
+    line([g, SEABED + 0.3, 0.35], [g + 1.8, SEABED + 0.3, 0.35], 3);
+    line([g, SEABED + 0.3, -0.35], [g + 1.8, SEABED + 0.3, -0.35], 3);
+    line([g, SEABED + 0.3, 0.35], [g, SEABED, 0.35], 3);
+    line([g, SEABED + 0.3, -0.35], [g, SEABED, -0.35], 3);
+  }
+  for (i = 0; i < 3; i++) {
+    var mx = 1.6 + i * 4.2;
+    unit(mx, mx + 1.5, SEABED + 0.55, SEABED + 0.68, -0.62, 0.62, 3); // mattress
+  }
+  // Sacrificial anodes: bracelets clamped round the line at a fixed spacing.
+  for (i = 0; i < 5; i++) {
+    var ax = 0.4 + i * 3.4;
+    pair(ax, ax + 0.4, SEABED + 0.14, SEABED + 0.46, 0.35, 0.5, 3);
+  }
+
+  /* Umbilical from the A-frame down to the manifold, hanging in a catenary.
+     Kind 6, not 3: the shader lets it ride the vessel's heave at the top and
+     stay planted at the manifold, blending by its own height. Without that the
+     ship would lift away from a cable nailed to the deck. */
+  var prev = [AFRAME[0], AFRAME[1], 0];
+  for (i = 1; i <= 14; i++) {
+    var u = i / 14;
+    var next = [
+      AFRAME[0] + (MAN[0] - AFRAME[0]) * u,
+      AFRAME[1] + (MAN[1] - AFRAME[1]) * (u * u * 0.65 + u * 0.35),
+      0
+    ];
+    line(prev, next, 6);
+    prev = next;
+  }
+
+  var VERTS = pos.length / 3;
   var SOLID_VERTS = sPos.length / 3;
 
   /* The RPAS flies its own inspection orbit, so it gets its own matrix. */
@@ -610,9 +784,25 @@
   var rp = [];
   var rk = [];
 
-  function rline(a, b) {
+  function rline(a, b, k) {
     rp.push(a[0], a[1], a[2], b[0], b[1], b[2]);
-    rk.push(4, 4);
+    rk.push(k || 4, k || 4);
+  }
+
+  function rbox(x0, x1, y0, y1, z0, z1) {
+    var c = [
+      [x0, y0, z0],
+      [x1, y0, z0],
+      [x1, y0, z1],
+      [x0, y0, z1]
+    ];
+    for (var n = 0; n < 4; n++) {
+      var a = c[n];
+      var b = c[(n + 1) % 4];
+      rline(a, b);
+      rline([a[0], y1, a[2]], [b[0], y1, b[2]]);
+      rline(a, [a[0], y1, a[2]]);
+    }
   }
 
   var BODY = 0.17;
@@ -623,28 +813,61 @@
     rline([c0[0], -0.1, c0[2]], [c1[0], -0.1, c1[2]]);
     rline(c0, [c0[0], -0.1, c0[2]]);
   }
+
+  /* Guarded rotors: a ring above and below each disc, tied at four points. It
+     is what an airframe flown close to steel actually carries, and at this size
+     the guard is what makes a rotor read as a rotor rather than a smudge. */
   for (i = 0; i < 4; i++) {
     var rx = QUAD[i][0] * 0.44;
     var rz = QUAD[i][1] * 0.44;
     rline([QUAD[i][0] * BODY, 0, QUAD[i][1] * BODY], [rx, 0.05, rz]);
-    for (j = 0; j < 8; j++) {
-      var a0 = (j / 8) * Math.PI * 2;
-      var a1 = ((j + 1) / 8) * Math.PI * 2;
-      rline(
-        [rx + Math.cos(a0) * 0.21, 0.05, rz + Math.sin(a0) * 0.21],
-        [rx + Math.cos(a1) * 0.21, 0.05, rz + Math.sin(a1) * 0.21]
-      );
+    for (j = 0; j < 12; j++) {
+      var a0 = (j / 12) * Math.PI * 2;
+      var a1 = ((j + 1) / 12) * Math.PI * 2;
+      var cx0 = rx + Math.cos(a0) * 0.23;
+      var cz0 = rz + Math.sin(a0) * 0.23;
+      var cx1 = rx + Math.cos(a1) * 0.23;
+      var cz1 = rz + Math.sin(a1) * 0.23;
+      rline([cx0, 0.095, cz0], [cx1, 0.095, cz1]);
+      rline([cx0, 0.015, cz0], [cx1, 0.015, cz1]);
+      if (j % 3 === 0) rline([cx0, 0.015, cz0], [cx0, 0.095, cz0]);
     }
   }
-  // Landing skids and the gimbal yoke, so it has an underside instead of a hole.
+
+  // Payload bay on the spine, and two whip antennas trailing off it.
+  rbox(-0.1, 0.1, 0, 0.06, -0.12, 0.12);
+  rline([-0.12, 0, -0.1], [-0.17, 0.14, -0.13]);
+  rline([-0.12, 0, 0.1], [-0.17, 0.14, 0.13]);
+
+  // Landing skids on braced legs, and the gimbal, with a lens ring facing out.
   for (i = 0; i < 2; i++) {
     var sz = i ? 0.19 : -0.19;
     rline([-0.16, -0.1, sz], [-0.16, -0.2, sz]);
     rline([0.16, -0.1, sz], [0.16, -0.2, sz]);
     rline([-0.2, -0.2, sz], [0.2, -0.2, sz]);
+    rline([-0.16, -0.1, sz], [0.16, -0.2, sz]);
   }
   rline([0, -0.1, 0.05], [0, -0.2, 0.09]); // gimbal arm
   rline([-0.05, -0.2, 0.09], [0.05, -0.2, 0.09]); // gimbal yoke
+  for (j = 0; j < 8; j++) {
+    var l0 = (j / 8) * Math.PI * 2;
+    var l1 = ((j + 1) / 8) * Math.PI * 2;
+    rline(
+      [Math.cos(l0) * 0.05, -0.145 + Math.sin(l0) * 0.05, 0.115],
+      [Math.cos(l1) * 0.05, -0.145 + Math.sin(l1) * 0.05, 0.115]
+    );
+  }
+
+  /* Anti-collision strobes on opposite arms. Kind 8, not 5: it flashes on the
+     same period as the ship's beacons but must not take the sea's heave, since
+     the only thing holding this one up is its own rotors. */
+  for (i = 0; i < 2; i++) {
+    var stx = QUAD[i * 2][0] * 0.44; // 0 and 2 are diagonally opposite arms
+    var stz = QUAD[i * 2][1] * 0.44;
+    rline([stx - 0.05, 0.02, stz], [stx + 0.05, 0.02, stz], 8);
+    rline([stx, -0.03, stz], [stx, 0.07, stz], 8);
+  }
+
   var RVERTS = rp.length / 3;
 
   /* The RPAS, solid. Built in the same local frame as its wireframe so both go
@@ -683,6 +906,12 @@
 
   drBox(-BODY, BODY, -0.1, 0, -BODY, BODY); // airframe
   drBox(-0.09, 0.09, -0.19, -0.1, -0.05, 0.05); // gimbal ball
+  drBox(-0.1, 0.1, 0, 0.06, -0.12, 0.12); // payload bay
+  drBox(-0.05, 0.05, -0.175, -0.115, 0.05, 0.115); // lens barrel
+  for (i = 0; i < 2; i++) {
+    var skidZ = i ? 0.19 : -0.19;
+    drBox(-0.2, 0.2, -0.215, -0.19, skidZ - 0.02, skidZ + 0.02); // skid
+  }
 
   for (i = 0; i < 4; i++) {
     var mx = QUAD[i][0] * 0.44;
@@ -732,7 +961,10 @@
 
   /* The crane hoist, rebuilt every frame because it swings. Two lines and a
      hook: six vertices is cheaper to re-upload than a matrix pass to rotate. */
-  var HOIST_LEN = 2.55;
+  /* Short enough that the hook rides above the tank skid the boom tip now hangs
+     over: at the old length the wire went through the cargo it is meant to be
+     lifting. */
+  var HOIST_LEN = 1.45;
   var hoistPos = new Float32Array(6 * 3);
   var hoistKind = new Float32Array(6);
   for (i = 0; i < 6; i++) hoistKind[i] = 2;
@@ -846,7 +1078,7 @@
     'if(aKind>5.5&&aKind<6.5){p.y+=hv*clamp((p.y-(' +
     SEABED.toFixed(3) +
     '))/(' +
-    (DECK + 2.45 - SEABED).toFixed(3) +
+    (AFRAME[1] - SEABED).toFixed(3) +
     '),0.0,1.0);}' +
     'return p;}';
 
@@ -894,10 +1126,11 @@
     'if(vKind>3.5&&vKind<4.5)base=vec3(1.0,0.72,0.10);' +
     'if(vKind>4.5&&vKind<5.5)base=vec3(1.0,0.86,0.55);' +
     'if(vKind>5.5&&vKind<6.5)base=bed;' +
-    // Bounded even though 7 is the last kind today: an open upper end is what
+    // Bounded even though 8 is the last kind today: an open upper end is what
     // silently swallowed the beacons and the umbilical into the RPAS amber, and
     // it would do it again to whatever gets added next.
     'if(vKind>6.5&&vKind<7.5)base=vec3(0.62,0.86,0.98);' +
+    'if(vKind>7.5&&vKind<8.5)base=vec3(1.0,0.97,0.92);' +
     'float hot=clamp(vGlow*0.92+vPing+vNear*0.55,0.0,1.0);' +
     'vec3 col=mix(base,vec3(1.0,0.75,0.08),hot);' +
     'float a=mix(1.0,0.34,vDepth)+vGlow*0.6+vPing*0.8+vNear*0.35;' +
@@ -907,6 +1140,8 @@
     'if(vKind>6.5&&vKind<7.5)a*=0.42;' +
     // The beacon is the one thing here allowed to be brighter than its neighbours.
     'if(vKind>4.5&&vKind<5.5){a=0.16+vBeacon*0.95;col=mix(base,vec3(1.0,1.0,0.92),vBeacon);}' +
+    // The RPAS strobe: shorter and harder than the ship's, the way one is.
+    'if(vKind>7.5&&vKind<8.5){float s=pow(vBeacon,2.0);a=0.10+s*0.95;col=mix(base,vec3(1.0),s);}' +
     'gl_FragColor=vec4(col,clamp(a,0.0,1.0)*uGhost);' +
     '}';
 
@@ -953,6 +1188,8 @@
     'vec3 house=vec3(0.40,0.34,0.31);' +
     'vec3 base=mix(hull,boot,vWet);' +
     'if(vKind>1.5&&vKind<2.5)base=house;' +
+    // Subsea steel: silt-covered and cold, never the painted red of the topsides.
+    'if(vKind>2.5&&vKind<3.5)base=vec3(0.19,0.25,0.29);' +
     'if(vKind>3.5&&vKind<4.5)base=vec3(0.34,0.29,0.23);' +
     'vec3 col=base*vShade+vec3(0.55,0.40,0.10)*vGlow*0.35;' +
     // Fades with distance like everything else, and never goes fully opaque —
@@ -1180,7 +1417,7 @@
 
   /* Spread down the vessel — masthead, crane boom, hull at the waterline — so
      the three labels do not stack on top of each other. */
-  var ANCHORS = [MAST, BOOM, [4.6, KEEL + 0.3, 1.45]];
+  var ANCHORS = [MAST, BOOM, [5.0, WATER - 0.05, 1.7]];
   var callouts = Array.prototype.slice.call(document.querySelectorAll('.callout'));
   var placed = [];
 
@@ -1203,7 +1440,13 @@
 
   var W = 0;
   var H = 0;
-  var pointer = [9, 9]; // off-screen until a real pointer shows up
+  /* Two readings of the same pointer, because they need opposite defaults. The
+     reticle wants somewhere impossible until a real pointer arrives, so nothing
+     glows; the camera and the RPAS want zero, or a page opened on a phone — which
+     never sends pointermove at all — is framed nine units off its own subject and
+     flies the RPAS out of shot. */
+  var pointer = [9, 9]; // reticle, in NDC
+  var parallax = [0, 0]; // the same pointer as an offset
   var pointerPx = [-999, -999]; // the same thing in CSS pixels, for hit testing
   var narrow = window.matchMedia('(max-width: 860px)');
   var scrollTarget = 0;
@@ -1244,6 +1487,7 @@
       function (e) {
         if (e.pointerType === 'touch') return;
         pointer = [(e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2];
+        parallax = pointer;
         pointerPx = [e.clientX, e.clientY];
       },
       { passive: true }
@@ -1264,12 +1508,13 @@
      from transom to wheelhouse and each carries a modest radius; the union of
      them is roughly the silhouette. */
   var SHIP_POINTS = [
-    [-6.4, DECK + 0.4, 0],
-    [-3.4, DECK + 0.5, 0],
-    [-0.4, DECK + 0.5, 0],
-    [2.6, DECK + 1.4, 0],
-    [5.0, DECK + 2.2, 0],
-    [7.0, DECK + 0.8, 0]
+    [-7.2, DECK + 0.4, 0],
+    [-4.2, DECK + 0.5, 0],
+    [-1.2, DECK + 0.5, 0],
+    [1.8, DECK + 1.0, 0],
+    [4.4, DECK + 2.2, 0],
+    [7.0, DECK + 1.0, 0],
+    [8.4, DECK + 1.0, 0]
   ];
 
   var HIT = { rpas: 46, ship: 74 }; // screen radius in CSS pixels
@@ -1366,7 +1611,7 @@
        and the rest was empty ground; this brings it in until the hull spans the
        space left of the callouts. The portrait figure stays looser because a
        phone has no width to give away. */
-    var radius = (aspect < 1 ? 28 : 17) - dive * 6;
+    var radius = (aspect < 1 ? 31 : 22) - dive * 6;
     /* A sway, not a full orbit. Turning all the way round meant the vessel spent
        a good part of every cycle bow-on, where a 15-unit hull reads as a sliver
        and the frame empties out. Swaying ±24° about three-quarters keeps it
@@ -1375,11 +1620,13 @@
     var offsetX = narrow.matches ? 0 : -4.2 + dive * 4.2;
 
     var eye = [
-      Math.sin(spin) * radius + pointer[0] * 1.1,
-      camY + (reduced ? 0 : Math.sin(time * 0.3) * 0.35) - pointer[1] * 0.6,
+      Math.sin(spin) * radius + parallax[0] * 1.1,
+      camY + (reduced ? 0 : Math.sin(time * 0.3) * 0.35) - parallax[1] * 0.6,
       Math.cos(spin) * radius
     ];
-    var view = lookAt(eye, [offsetX, lookY, 0], [0, 1, 0]);
+    var target = [offsetX, lookY, 0];
+    if (introPlaying) approach(t, eye, target);
+    var view = lookAt(eye, target, [0, 1, 0]);
     var proj = perspective(0.68, aspect, 0.1, 140);
     var mvp = mul(proj, view);
 
@@ -1458,7 +1705,11 @@
     gl.uniform2fv(L.uPointer, new Float32Array(pointer));
     bindLines(rigPosBuf, rigKindBuf);
     gl.depthFunc(gl.LEQUAL);
-    gl.uniform1f(L.uGhost, 1.0);
+    /* Everything fades with range in the fragment shader, which is right at
+       reading distance and wrong at chart altitude — the approach would open on
+       an empty frame. uGhost is already a straight multiplier on the line alpha,
+       so lifting it is the whole correction. */
+    gl.uniform1f(L.uGhost, introPlaying ? 1 + (1 - introK) * 1.7 : 1.0);
     gl.drawArrays(gl.LINES, 0, VERTS);
     gl.depthFunc(gl.GREATER);
     gl.uniform1f(L.uGhost, 0.22);
@@ -1485,12 +1736,12 @@
     /* The RPAS flies its own orbit over the working deck, and gives way to the
        cursor — it is being flown by someone who can see where you are looking.
        The lead is eased so it drifts rather than snapping. */
-    rpasLead[0] += (pointer[0] * 1.5 - rpasLead[0]) * (reduced ? 1 : 0.035);
-    rpasLead[1] += (pointer[1] * 1.0 - rpasLead[1]) * (reduced ? 1 : 0.035);
+    rpasLead[0] += (parallax[0] * 1.5 - rpasLead[0]) * (reduced ? 1 : 0.035);
+    rpasLead[1] += (parallax[1] * 1.0 - rpasLead[1]) * (reduced ? 1 : 0.035);
 
     var orbit = live * 0.32;
     rpasWorld[0] = -2.4 + Math.cos(orbit) * 3.3 + rpasLead[0];
-    rpasWorld[1] = DECK + 3.3 + Math.sin(live * 0.7) * 0.22 + rpasLead[1] + rpasDip;
+    rpasWorld[1] = DECK + 4.0 + Math.sin(live * 0.7) * 0.22 + rpasLead[1] + rpasDip;
     rpasWorld[2] = Math.sin(orbit) * 3.3;
 
     var rpasModel = mul(
@@ -1625,9 +1876,214 @@
   narrow.addEventListener('change', clearCalloutTransforms);
   clearCalloutTransforms();
 
+  /* ------------------------------------------------------------------ */
+  /* The approach                                                        */
+  /*                                                                     */
+  /* The page opens on a chart at altitude and flies down to the frame   */
+  /* the hero would have had anyway. It is one blend between two camera  */
+  /* poses of the same live scene — not a separate animation, not a      */
+  /* video, not a second copy of the vessel — so it can be cut at any    */
+  /* frame and what is left is simply the page.                          */
+  /* ------------------------------------------------------------------ */
+
+  var introBox = document.getElementById('intro');
+  var introAlt = introBox && introBox.querySelector('.intro__alt b');
+  var introBar = introBox && introBox.querySelector('.intro__bar i');
+  var INTRO_MS = 4800;
+  var INTRO_TAIL = 420; // what is left to run when a reader cuts it short
+  /* Chart altitude: 210 m, and the angle matters as much as the height. It
+     started at 440 m and nearly overhead — too high to be worth flying, because
+     the fragment shaders fade everything with distance, and too vertical to see
+     the swell at all: from straight above, a wave that moves in y moves nowhere
+     on screen. Obliquely, the same mesh reads as water. */
+  var INTRO_EYE = [0, WATER + 50, 32];
+  var INTRO_TARGET = [0, WATER, 0]; // straight down the vessel's own position
+  /* click as well as pointerdown: a button activated from the keyboard, or by
+     anything that is not a mouse, fires the one without ever firing the other. */
+  var INTRO_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown', 'click', 'scroll'];
+  var introPlaying = false;
+  var introStarted = false; // a flag, not a sentinel value in introStart itself
+  var introHeld = false; // parked at chart altitude while the door is shut
+  var introCut = false;
+  var introStart = 0;
+  var introK = 1;
+  var lastAlt = NaN;
+
+  function arrive() {
+    introPlaying = false;
+    introK = 1;
+    document.documentElement.classList.remove('is-intro');
+    if (introBox) introBox.remove();
+    if (gauge) gauge.dataset.live = 'true';
+    INTRO_EVENTS.forEach(function (name) {
+      window.removeEventListener(name, cutApproach);
+    });
+  }
+
+  /* A reader who has already reached for the page has said what they want to
+     look at. The approach gets out of the way rather than finishing politely —
+     but over a short tail, because a camera that stops dead reads as a fault.
+
+     The cut is recorded here and applied in the frame, against the frame's own
+     clock. Doing the arithmetic here instead wrote a start time in the past into
+     introStart, which the next frame read as the "not started yet" sentinel and
+     helpfully restarted the whole flight — the same fault as the pointer that
+     opened at [9, 9]: a sentinel that is also a legal value. */
+  function cutApproach() {
+    if (introPlaying) introCut = true;
+  }
+
+  var approachSeen = false;
+  try {
+    approachSeen = window.sessionStorage.getItem('approach') === 'seen';
+    window.sessionStorage.setItem('approach', 'seen');
+  } catch (e) {
+    // Private mode throws on storage. Playing the approach twice is a smaller
+    // fault than not rendering the page, so this is deliberately swallowed.
+  }
+
+  function takeOff() {
+    introPlaying = true;
+    introK = 0;
+    document.documentElement.classList.add('is-intro');
+    /* Next frame, not this one. When the flight is released by the door, the
+       click that opened it is still bubbling toward the window, and a cut
+       listener attached now catches that very click and ends the approach
+       before it has drawn a frame. */
+    requestAnimationFrame(function () {
+      if (!introPlaying) return;
+      INTRO_EVENTS.forEach(function (name) {
+        window.addEventListener(name, cutApproach, { passive: true });
+      });
+    });
+  }
+
+  /* The door in front of the approach: one button, and the language switch
+     beside it, so the choice is made before anything starts moving.
+
+     While it is up the page behind it is held back and made inert. Content at
+     opacity 0 is still in the tab order, and a keyboard reader tabbing into
+     copy nobody can see is a worse fault than any of this is worth. */
+  var gateBox = document.getElementById('gate');
+  var gateStart = gateBox && gateBox.querySelector('.gate__start');
+  var behind = [document.querySelector('main'), document.querySelector('.topbar')];
+
+  function holdBack(state) {
+    behind.forEach(function (el) {
+      if (el && 'inert' in el) el.inert = state;
+    });
+  }
+
+  function openGate() {
+    document.documentElement.classList.add('is-gate');
+    /* Park the scene at the top of the flight while the door is shut, so what
+       shows through it is the sea mesh swelling at chart altitude rather than
+       the frame the whole approach exists to arrive at. */
+    introPlaying = true;
+    introHeld = true;
+    holdBack(true);
+    gateStart.addEventListener('click', closeGate);
+    // preventScroll: the door covers the viewport, and focusing through it must
+    // not scroll the page underneath into the middle of the descent.
+    gateStart.focus({ preventScroll: true });
+  }
+
+  /* Opening it is a dissolve, not a cut. The camera is already parked on the
+     first frame of the flight, so releasing the clock and fading the door out
+     over the top of it means nothing ever switches — the door thins out while
+     the descent it was covering is already under way, and the chart rises into
+     the same space as it goes. Switching the door off in one frame read as two
+     screens spliced together, which is exactly what it was. */
+  // Long enough to outlast the CSS it is paired with, which runs the opacity
+  // over 0.9s and the scale over 1s. Cut it fine and the door is deleted
+  // mid-dissolve, which is the cut this whole thing exists to avoid.
+  var GATE_FADE = 1150;
+
+  function closeGate() {
+    // A second press lands on the page rather than back here, since the door
+    // stops taking pointers the moment it starts dissolving — but this releases
+    // the flight, and a path that starts something is worth making unrepeatable.
+    var root = document.documentElement;
+    if (!root.classList.contains('is-gate')) return;
+
+    /* Shut and dissolving are two states, not one. Everything the shut door
+       imposes on the page — the scroll lock, the inert content — ends on the
+       press; only the door's own pixels stay behind to fade. Keeping it all on
+       one class swallowed the first 0.7s of scrolling from anyone who pressed
+       the button and immediately reached for the page. */
+    root.classList.remove('is-gate');
+    root.classList.add('is-opening');
+    introHeld = false; // the clock starts here, from where the camera already is
+    holdBack(false);
+    readScroll();
+    takeOff();
+
+    setTimeout(function () {
+      root.classList.remove('is-opening');
+      gateBox.remove();
+    }, GATE_FADE);
+  }
+
+  /* Reasons not to fly at all: the reader asked for no motion, has been here in
+     this tab, came in on a link to a section, or is already scrolled down
+     because the browser restored a position on reload. */
+  if (introBox && !reduced && !approachSeen && !location.hash && window.scrollY < 4) {
+    if (gateStart) openGate();
+    else takeOff(); // no door in the markup: fly straight away rather than stall
+  } else {
+    if (gateBox) gateBox.remove();
+    arrive();
+  }
+
+  /* Blend the frame's own eye and target back toward the chart pose. Called
+     from draw before the view matrix is built, so the plating, the wireframe
+     and the callouts all travel through the identical matrix — the approach
+     cannot desynchronise from the scene, because it never has its own. */
+  function approach(t, eye, target) {
+    // Timed from the first frame, not from parse: a slow first paint is the
+    // browser's, and charging it to the flight would land the camera early.
+    if (!introStarted) {
+      introStart = t;
+      introStarted = true;
+    }
+    // Held at the top for as long as the door is shut: the start time keeps up
+    // with the clock, so the flight always begins from the frame it is released
+    // on rather than from however long the reader took to press the button.
+    if (introHeld) introStart = t;
+    if (introCut) {
+      introCut = false;
+      // Math.min, so a second cut can only ever bring the landing closer.
+      introStart = Math.min(introStart, t - (INTRO_MS - INTRO_TAIL));
+    }
+    introK = Math.min(Math.max((t - introStart) / INTRO_MS, 0), 1);
+    var e = introK * introK * (3 - 2 * introK); // smoothstep: it lands, not stops
+
+    for (var n = 0; n < 3; n++) {
+      eye[n] = INTRO_EYE[n] + (eye[n] - INTRO_EYE[n]) * e;
+      target[n] = INTRO_TARGET[n] + (target[n] - INTRO_TARGET[n]) * e;
+    }
+
+    if (introBox) {
+      /* Rises into the space the door is leaving, holds while the chart reads,
+         then goes well before the vessel is close enough to be worth looking at.
+         The rise matters as much as the fall: appearing at full strength in one
+         frame is what made opening the door feel like changing screens. */
+      var rise = Math.min(introK / 0.16, 1);
+      var fall = introK < 0.32 ? 1 : Math.max(0, 1 - (introK - 0.32) / 0.3);
+      introBox.style.opacity = (rise * fall).toFixed(3);
+      if (introBar) introBar.style.setProperty('--approach', (introK * 100).toFixed(1) + '%');
+      var alt = Math.round((eye[1] - WATER) * METRES_PER_UNIT);
+      if (introAlt && alt !== lastAlt) {
+        lastAlt = alt;
+        introAlt.textContent = alt;
+      }
+    }
+
+    if (introK >= 1) arrive();
+  }
+
   resize();
   readScroll();
   scrollEased = scrollTarget;
-  if (gauge) gauge.dataset.live = 'true';
   requestAnimationFrame(draw);
 })();

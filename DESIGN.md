@@ -161,9 +161,15 @@ Hand-written WebGL, no library, one fixed canvas behind the whole document.
 
 **It is plated, and the drawing sits on the plate.** A solid skin is generated from
 the same station table the wireframe is built from — two readings of one hull,
-never two hulls — with bulwarks, a deck surface, containers on the working deck, a
-rudder and screw, and solid volumes for the accommodation block, wheelhouse and
-crane pedestal.
+never two hulls — with bulwarks, a deck surface, deck cargo, twin rudders and
+screws, and solid volumes for every block of the deckhouse.
+
+**The ship is built from one module.** `unit()` draws a block and plates it in a
+single call, and `pair()` puts the same block down port and starboard; the wire and
+the steel of a module therefore cannot drift apart, because there is no second call
+site to forget. Everything bolted to the hull — deckhouse tiers, funnels, winches,
+containers, skids, monitors, towing pins — is one of those calls. That is also what
+a working vessel physically is: a hull with modules bolted to it.
 
 Getting that to read took three attempts, and the two failures are the useful part.
 Depth-testing the wireframe against the plating hid every station rib and
@@ -178,21 +184,63 @@ that arithmetic ever differs between plate and line, the steel separates from th
 drawing on it. Lighting is two-sided (`abs(dot)`) because a hull wound by hand from
 a station table comes out with half its normals pointing inboard.
 
-An offshore support vessel, lofted from eight transverse stations
-(`STATIONS_HULL`) that each carry their own beam, keel rise and sheer: ribs,
-six longitudinals, transom plate, working-deck beams and cargo rails, forward
-accommodation block and wheelhouse with a window band, mast with two yardarms,
-deck crane with boom, stern A-frame, and navigation beacons at the masthead and
-stern. The hoist is not in the static buffer: it swings, so it is rebuilt each
+An offshore support vessel, lofted from nine transverse stations (`STATIONS_HULL`)
+that each carry their own beam, keel rise and sheer: ribs, six longitudinals and a
+transom plate, deck seams, and a rail on stanchions round the open deck.
+
+Above that, what makes it read as an offshore vessel rather than a boat, all of it
+modules: a deckhouse of **three tiers** stepping inboard to the wheelhouse, with
+**bridge wings** carried out past the ship's side; **twin exhaust casings** on the
+house roof; a **mast** with two yardarms and a radar scanner; **fire monitors** on
+the wings; a **rescue boat in its davit to port and liferaft canisters to
+starboard** — deliberately not symmetric, because a real one is not; a **knuckle
+boom crane** drawn as a lattice of rails and braces; **containers, tank skids and a
+two-layer pipe bundle** on the working deck, with bollards on a fixed repeat down
+both bulwarks; a **windlass and capstans** on the forecastle with the **anchors in
+their pockets**; and aft, a braced **A-frame**, a **stern roller**, **towing
+pins** and **twin screws and rudders**. Navigation beacons burn at the masthead
+and the stern.
+
+A bow thruster pod hung under the forefoot for one revision and came out: from the
+page's usual angle it read as a loose box stuck to the bottom of the bow, not as
+machinery. Under the waterline the hull is a silhouette, and a silhouette takes
+detail badly.
+
+One thing that had to come out: the mast carried stays down to the wheelhouse roof
+for a revision, and at this scale the yardarm plus its two stays closed a triangle
+the eye read as a sail. Detail that adds a shape you did not intend is not detail.
+
+The hoist is not in the static buffer: it swings, so it is rebuilt each
 frame. Below it, a seabed grid at
 `SEABED = -4.2`, a subsea manifold, its pipeline, and an umbilical hanging in a
 catenary from the A-frame down to the manifold. A sea grid sits at `WATER = 3.55`;
 members below it tint toward cyan in the fragment shader.
 
+The seabed is a field, not a floor: sand waves running across the grid, a scatter
+of five-sided boulders placed on a fixed golden-angle walk (never `Math.random` —
+the bottom of the descent has to be the same bottom on every load), the manifold
+inside its protection frame with valve stacks on the roof, a wellhead tree with a
+jumper spool arcing across to it, and the export line running away east on its
+supports, under concrete mattresses, with anode bracelets at a fixed spacing.
+Boulders are cairns rather than cubes for one reason: **a box lying on the seabed
+reads as dropped cargo.**
+
 An RPAS flies its own inspection orbit over the working deck, drawn in a second
-pass with its own model matrix: an airframe, four booms and motor cans, a gimbal
-ball, skids, and blades on a separate and much faster rotation. 900 sediment points drift upward through the water
-column in a points program, amber above the waterline and cyan below.
+pass with its own model matrix: an airframe, four booms and motor cans, **guarded
+rotors** (a ring above and below each disc, tied at four points), a payload bay on
+the spine, whip antennas, a gimbal with a lens ring, braced skids, **anti-collision
+strobes**, and blades on a separate and much faster rotation. The strobes are kind
+8, not kind 5: they flash on the beacons' period but must not take the sea's heave,
+since the only thing holding this one up is its own rotors. 900 sediment points
+drift upward through the water column in a points program, amber above the
+waterline and cyan below.
+
+**One pointer, two readings.** The reticle wants an impossible position until a
+real pointer arrives, so nothing glows; the camera parallax and the RPAS lead want
+zero. Sharing the `[9, 9]` sentinel between them meant a page opened on a phone —
+which never sends `pointermove`, the handler returns early for touch — was framed
+nine units off its own subject with the RPAS flown clean out of shot. They are now
+`pointer` and `parallax`, set together and defaulted apart.
 
 Three DOM callouts are positioned each frame by projecting real model-space anchor
 points — masthead, crane boom, hull at the waterline — through the same MVP matrix.
@@ -203,8 +251,101 @@ become a plain annotated list, so the facts survive on a phone.
 **The camera sways rather than orbits.** A full turn meant the vessel spent much of
 every cycle bow-on, where a 15-unit hull reads as a sliver and the frame empties
 out. It now swings ±17° about three-quarters, so the ship is broad to the camera at
-every moment, at a radius of 17 rather than 27. The sea and seabed grids were
-widened to match, or the grid's own edge becomes the horizon.
+every moment, at a radius of 22 rather than 27 — the radius follows the hull, and
+the hull is 16.7 units long since it was lengthened for the module work. The sea and
+seabed grids were widened to match, or the grid's own edge becomes the horizon.
+
+That number was wrong twice for the same reason, and it is worth knowing why: the
+frame was being judged from headless screenshots, where no pointer ever moves, and
+the pointer sentinel was feeding the camera nine units of parallax. Every radius
+picked against that view was picked against a frame no reader ever saw. **Tune
+framing only in a view you have proved is the real one.**
+
+## The door
+
+In front of the approach is one button and the language switch, so the reader
+chooses a language before anything moves. The switch is the **same component as the
+top bar's** and needed no code of its own: `setLang` walks every `.lang button` on
+the page, so a second group works and reports its own `aria-pressed` for free.
+
+The button is a **ring, not a bar** — the only round thing in a world built out of
+straight welded plate, because it is the same reticle the cursor already carries
+over the scene. Two rings around it: one turns, so the instrument reads as live, and
+one sweeps outward. Hover arms it; **focus deliberately does not**, since focus
+lands there on load and a page that opens on an already-pressed button has nothing
+left to offer.
+
+Behind it the scene is **parked on the first frame of the flight**, and the door is
+a scrim rather than a plate, so what shows through is the sea mesh swelling at chart
+altitude — not the frame the whole approach exists to arrive at. That pose is
+oblique on purpose: from straight above, a wave that moves in `y` moves nowhere on
+screen, and the mesh reads as graph paper. The sea grid was widened from 22 to 60
+units for the same view — at 22 its own edge sat in mid-frame with black beyond it,
+and a horizon should be where the distance fade ends, not where the geometry does.
+
+**Opening it is a dissolve, not a cut.** The clock is released and the door thins
+out and widens over the top of a descent that is already under way, while the chart
+rises into the space it leaves. Switching the door off in one frame — which is what
+it did first — read as two screens spliced together, because that is precisely what
+it was.
+
+While the door is shut the page behind it is not merely invisible — it is `inert`
+and the document does not scroll. **Every state class in this build lives on
+`<html>`**, and the scroll lock is why: the body already carries `overflow-x:
+hidden`, and the viewport only takes its overflow from the body when the root's own
+is `visible`, so a lock written on the body did nothing whatsoever. Content at opacity 0 is still in the tab order, and a
+keyboard reader tabbing through copy nobody can see is a worse fault than the door
+is worth; a reader who scrolls behind it would start the flight already halfway down
+the descent.
+
+That lock took **two vacuous assertions** before it took a real one, and both are
+worth knowing. `window.scrollTo(0, 500)` proved nothing because `scroll-behavior:
+smooth` animates the move and `scrollY` still reads 0 on the next line. Passing
+`behavior: 'instant'` proved nothing either, because `overflow: hidden` stops a
+reader, not a script — programmatic scrolling works straight through it. The
+assertion only became real when it dispatched an actual wheel over CDP. **A guard
+test that cannot be made to fail is not a test**, and both of those passed happily
+against a page with no lock at all.
+
+**The bug worth remembering: the click that opened the door also closed the
+approach.** Releasing the flight registers the cut listeners on `window`, and the
+click that did the releasing was still bubbling toward it — so the approach ended
+before it drew a frame. The listeners now go on in the next frame. Any handler that
+starts something and also listens for "stop" has this failure available to it.
+
+## The approach
+
+The page opens on a chart at 210 m and flies down to the vessel, landing on the
+frame the hero would have had anyway. It is **one blend between two camera poses of
+the same live scene** — not a video, not a second copy of the ship, not a separate
+animation with its own clock. That is the whole design constraint: because the
+approach has no scene of its own, it can be cut at any frame and what is left is
+simply the page.
+
+Over it sits a chart: drifting squares, a fix ring on the vessel, and an altitude
+that counts 210 m down to the +40 m the depth gauge reads at rest. The altitude is
+not decoration — it is the same `METRES_PER_UNIT` the gauge uses, read off the same
+camera, so the two instruments cannot disagree. The overlay's opacity is driven from
+the frame loop rather than from a keyframe: the flight is timed in JS, and two
+clocks for one move is one clock too many.
+
+What stops it: `prefers-reduced-motion`, a second visit in the same tab
+(`sessionStorage`), a link straight to a section (`location.hash`), a restored
+scroll position — and any reach for the page at all. Wheel, touch, key, pointer,
+click or scroll cuts it, over a 420 ms tail rather than a snap, because a camera
+that stops dead reads as a fault rather than as a decision.
+
+**The bug that cost the most here was a sentinel used as a value, for the second
+time in one build.** The cut wrote a start time in the past into `introStart`; the
+next frame read `introStart < 0` as "not started yet" and restarted the whole
+flight, so the approach could never be skipped and never ended. It is the same fault
+as the pointer that opened at `[9, 9]`. Both are fixed the same way: a flag says
+whether the value exists, and the value only ever means what it says.
+
+`check.mjs` proves it in both directions, which for an intro is the only useful way:
+that it **is flying** 1.8 s into the first load of a tab, and that it **is gone**
+afterwards, overlay removed and content back. Asserting only the second would pass
+just as happily on a page where the approach never ran.
 
 Note for anyone touching the frame loop: `depthMask` gates the depth **clear**, not
 just depth writes. The frame ends with it off for the wireframe passes, so it has
