@@ -158,7 +158,7 @@
     'sign.off.p': 'Maritime operations, RPAS, inspection and operational intelligence.',
     'sign.linkedin': 'LinkedIn profile',
     'sign.cv': 'Download CV',
-    'sign.cvMeta': 'PDF · 19 KB · in English',
+    'sign.cvMeta': 'PDF · 53 KB · in English',
     'sign.stamp': "I'd rather you read the code than trust my description of it.",
 
     'foot.note': 'Every piece of code named here is public and can be opened'
